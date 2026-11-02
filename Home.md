@@ -37,6 +37,7 @@ A new agent reads four pages in order before claiming work.
 |---|---|
 | [Coding Standards](Coding-Standards) | Rules and examples for Rust, Go, Python, TypeScript, shell, contracts, commits, and documentation |
 | [Testing](Testing) | Test levels, modular tests, module tests, regression tests, and gate suites |
+| [Engine](Engine) | Engine crates, the `SessionIo` seam, and the scenario and template compiler |
 
 ### Raw sources in the repository
 
