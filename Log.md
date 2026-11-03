@@ -551,3 +551,7 @@ The coordinator merged AGT-01, CTL-09, ENG-07, and the fix for bug #119. The sta
 ## [2026-11-03] plan | Batch 8 merged
 
 The coordinator merged batch 8, which held [AGT-02](Agent#controller-session) in PR #129, RLM-03 in PR #127, and bug #124 in PR #126. The cleanup applied the shared page notes of the three entries to [Agent](Agent), [Controller](Controller), [Testing](Testing), [Modules](Modules), and [Home](Home). It added the target `test-agt-controller` to `mk/agt.mk` and the job `controller-e2e` to the `agt` workflow, which runs the real controller against the real agent over loopback. Bug #128 tracks run ids that carry the `cfg_` prefix of configuration ids. QA-04, the Gate 1 suite, is the last open package of Phase 1.
+
+## [2026-11-04] decision | D12 answers to the Phase 1 owner questions
+
+The owner answered all 23 open questions of Phase 1, and decision record `docs/decisions/0012-phase-1-owner-answers.md` keeps them. Agents need Linux 6.3 or newer, `GET /metrics` stays open with an optional token, CI pins one Zeek version, and the owner's Linux server becomes the benchmark host. The plan gains the Phase 1 follow ups CON-07, CON-08, CON-09, CTL-18, CTL-19, CTL-20, AGT-06, ENG-14, RLM-11, QA-08, and MOD-19, which [Work Packages Phase 1](Work-Packages-Phase-1) lists, and the Phase 2 packages CON-10 and CTL-21. [Coding Standards](Coding-Standards) now names the private `sys` module rule for socket options.
