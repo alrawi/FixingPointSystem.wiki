@@ -21,3 +21,4 @@
 - [Hosts](Hosts)
 - [Contracts](Contracts)
 - [Realism](Realism)
+- [Operations](Operations)
