@@ -324,6 +324,18 @@ We added the crate `fps-runtime` and the section [The worker runtime](Engine#the
 - [Testing](Testing) could name `fps-runtime` among the crates of `test-eng`, which picks it up without an edit to `mk/eng.mk`.
 - The session metrics of `contracts/metrics/catalog.yaml` carry no `side` label, so an agent that runs client and server workers of one flow must keep the two sides apart. The collector merges per side today, and a CON package could decide whether the catalog needs the label.
 
+## [2026-11-03] ingest | MOD-01 HTTP/1.1 module
+
+We added the `http1` module under `modules/http1/` and the new component page [Modules](Modules). The native crate `fps-module-http1` implements `http1.request` and `http1.response` behind the `TemplateFn` trait of `fps-flow`, as decision D10 allows, and the manifest lists both under `functions` with contract v0.2. Six scenarios cover a single fetch, keepalive browsing with a chunked page, length delimited and chunked uploads, and HTTP/1.0 with and without keepalive, all with synthetic content. The tests validate the module, run client and server against each other over the in memory duplex, compare golden byte transcripts at seed 42, and compare the native catalog with the manifest. The example `fixture_peer` runs every scenario over the kernel TCP backend in the QA-01 harness, and nDPI classifies 120 of 120 fixture sessions as HTTP with no tshark parser errors. The new file `mk/mod-http1.mk` adds `lint-mod-http1`, `test-mod-http1`, and `e2e-mod-http1`, and `.github/workflows/mod-http1.yml` runs them. The evidence is `make lint-mod-http1 test-mod-http1`, `sudo make e2e-mod-http1`, and `docs/handoff/MOD-01.md` on the branch `wp/MOD-01`.
+
+### Shared page notes
+
+- [Home](Home) and the sidebar could link the new [Modules](Modules) page.
+- [Testing](Testing) says that `validate.py --modules modules/<name>` passes, but the validator treats each subdirectory of the given directory as a module. Either the sentence or the validator should change, for example by accepting a directory that holds a `manifest.yaml`. Until then `lint-mod-http1` validates through a parent directory that links to the module.
+- [Testing](Testing) could add the rows `test-mod-http1` and `e2e-mod-http1` to the target table. The second one needs root.
+- The root `.gitignore` ignores `*.pcapng` except under `contracts/examples`, so the fixture was added with `git add -f`. An OPS change could add `!modules/*/fixtures/*.pcapng`.
+- MOD-02 can copy `native/examples/fixture_peer.rs` and `fixtures/capture.sh` to record its fixture before the agent runs plans.
+
 ## [2026-11-03] ingest | UI-01 Web UI skeleton
 
 We created the web UI project in `ui/` with the stack of decision D11 and added the section UI skeleton at the end of the [Web UI](Web-UI) page. The project holds a client generated from the OpenAPI contract with a currency check, a `fetch()` reader for the metrics event stream, token sign in, an accessible layout, a capabilities view, and a mock server built from the contract examples. Every version is pinned and `ui/package-lock.json` locks the tree, and a license check fails on any license outside a GPL-3.0 compatible allow list. The new file `mk/ui.mk` adds the root targets `lint-ui` and `test-ui` and the browser target `e2e-ui`, and the workflow `.github/workflows/ui.yml` runs them. We corrected the claim on the Web UI page that D11 still waits for owner approval. The evidence is `make lint-ui test-ui e2e-ui` and `docs/handoff/UI-01.md` on the branch `wp/UI-01`.
