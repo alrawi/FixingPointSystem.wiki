@@ -208,6 +208,17 @@ The coordinator may apply the notes below.
 1. [Testing](Testing) lists the make targets per area. It may add `lint-trn`, `test-trn`, and the root only `e2e-trn`, which needs `make build-trn-probe` first, and name `trn.yml` among the workstream workflows.
 2. [Implementation Plan](Implementation-Plan) may mark TRN-03 as done after the merge. RLM-09 can read the `reference` section of each profile file for its transport behavior check.
 
+## [2026-11-03] ingest | ENG-02 Scenario loader and semantic checks
+
+We brought the scenario loader in `engine/fps-flow` to parity with the semantic rules of `tools/contracts/validate.py`. Every `LoadError` now carries a typed `Location` with the file, the flow, the side, and the action path, and `Location::pointer` prints the same JSON pointer as the Python validator. The loader checks flows, `after`, `spawn`, `branch`, delays, datagram limits, the placement of `last`, and module calls against the manifest `functions` catalog, which the new `ModuleSet` and `ModuleContext` read. `Scenario::check` gives the contract verdict, and `Scenario::load` also rejects the features that the engine does not run yet. A shared fixture set under `engine/fps-flow/tests/fixtures/` with 43 scenarios feeds a Rust test and a Python test, and both reach every verdict in `verdicts.yaml`. We also fixed the session generator helper of the template tests for bug #90 and added a regression property. We described the design in [The scenario loader](Engine#the-scenario-loader) of [Engine](Engine). The evidence is `docs/handoff/ENG-02.md`, `engine/fps-flow/tests/fixtures.rs`, and `engine/fps-flow/tests/test_fixtures.py`.
+
+## Shared page notes
+
+- `mk/eng.mk`. Add `$(PYTHON) -m pytest -q engine/fps-flow/tests` to `test-eng`, so `make test` runs the Python half of the parity test. The new workflow `.github/workflows/eng.yml` already runs it in CI.
+- [Testing](Testing), table of targets. `test-eng` then runs the loader parity fixtures in both languages.
+- [Home](Home). ENG-02 is ready for review. The interpreter of ENG-04 and the WebAssembly loader of ENG-11 can call `Scenario::load_with` with a `ModuleContext` to check module calls before a run.
+- Bug #90. The test helper `session_rng` in `engine/fps-flow/tests/common/mod.rs` now follows the Coding Standards example, and no other copy of the old construction remains in `engine/` or `spikes/`, so the bug can close after this pull request merges.
+
 ## [2026-11-03] ingest | CTL-06 Agent manager
 
 We added the agent manager `controller/internal/agents`, the generated protocol package `controller/internal/agents/agentpb`, and the fake agents `controller/internal/fakeagent`, and an Agent manager section at the end of the [Controller](Controller) page. The manager serves `Register` and `Session` of `ControllerService`, keeps the inventory with enrollment, reservation, release, and heartbeat timeouts, and serves the `/v1/agents` operations as a type that embeds `api.Unimplemented`. The generator compiles `agent.proto` with protocompile and runs the pinned plugins through `go tool`, and a test keeps the generated files current. `TestThreeAgents` covers registration, reservation, release, and a missed heartbeat with three fake agents and a fake clock. The module `controller/go.mod` gained `google.golang.org/grpc`, `google.golang.org/protobuf`, and `github.com/bufbuild/protocompile`, two `tool` lines for the plugins, and newer indirect `golang.org/x` modules. The evidence is `make lint-ctl test-ctl` and `docs/handoff/CTL-06.md` on the branch `wp/CTL-06`.
