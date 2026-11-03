@@ -501,6 +501,16 @@ The coordinator may apply the notes below.
 2. Shared page note 1 of the CTL-09 ingest entry is done.
 3. Note 4 of the CTL-09 ingest entry still holds. The run state verdict comes from the unlabeled totals of the orchestrator, so a histogram criterion such as `sessions.response_time.p99` reads missing in `GET /v1/runs/{id}` while the report decides it from the aggregator.
 
+## [2026-11-03] ingest | RLM-03 Module realism CI job
+
+We added the `realism` workflow, which records a fresh capture of every native module that a pull request touches in the QA-01 namespace harness, scores it with nDPI, tshark, and Zeek, fails on a failed conformance or parser error check, and uploads the capture and the realism report as a workflow artifact. A negative control job breaks the http1 request line and requires the run to fail. We added the module selection as `python3 -m realism modules` and described the job in a new section of [Realism](Realism). The evidence is `docs/handoff/RLM-03.md`, the tests in `realism/tests/test_modules.py`, and the workflow runs of the pull request.
+
+### Shared page notes
+
+- [Testing](Testing) can list the new end to end target `e2e-rlm-modules`, which records and scores every native module as root.
+- The plan entry of RLM-03 names `.github/workflows/realism.yml`, and the rlm area already has `rlm.yml`. We kept the module job in `realism.yml`, because its triggers cover `modules/**` and the job is slower than the unit tests of `rlm.yml`.
+- A new native module joins the job when it ships `native/Cargo.toml`, `fixtures/capture.sh`, and `fixtures/expected.yaml`, and its capture script follows the interface of the http1 and dns scripts. The module template page can say so.
+
 ## [2026-11-03] decision | D11 web UI stack accepted
 
 The owner accepted D11, so the web UI uses React with Vite and strict TypeScript, React Aria Components, openapi-typescript with openapi-fetch, TanStack Query, uPlot for live metrics, and Vitest with Playwright and axe-core. UI-01 and later UI packages follow [Web UI](Web-UI).
