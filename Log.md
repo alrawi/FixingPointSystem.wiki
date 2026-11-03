@@ -290,6 +290,18 @@ We added kernel port setup to the crate `fps-hosts` and a section on it at the e
 - [Home](Home) and the sidebar already link the Hosts page, so no link change is needed.
 - AGT packages that start the kernel backend can call `fps_hosts::port::setup` once per port and run their sockets in the returned namespace, and `FakeIp` serves their component tests.
 
+## [2026-11-03] ingest | CTL-10 Capabilities endpoint
+
+We added `controller/internal/api/capabilities.go` and its test, and a Capabilities endpoint section at the end of the [Controller](Controller) page. The type `CapabilitiesAPI` serves `GET /v1/capabilities` with the engine API version 0.2.0, the REST contract version, the union of the agent backends, the agents, and the modules. It reads the two interfaces `ModuleLister` and `AgentInventory`, which the same file defines, so `internal/api` imports neither the registry nor the agent manager. `TestContractCapabilities` serves two fake agents and two modules and validates the response against the OpenAPI document with the existing contract loader. No dependency changed. The evidence is `make lint-ctl test-ctl` and `docs/handoff/CTL-10.md` on the branch `wp/CTL-10`.
+
+## Shared page notes
+
+The coordinator may apply three notes.
+
+1. Follow up #102 can name the two adapters that the binary needs, which are a `ModuleLister` over `Registry.List` and an `AgentInventory` over `Manager.List` that keeps every backend of the latest registration.
+2. [Testing](Testing) can name the capabilities contract test in the `test-ctl` row next to the REST layer contract test.
+3. [Home](Home) can mark CTL-10 as ready for review.
+
 ## [2026-11-03] plan | Batch 3 merged
 
 The owner merged the ten batch 3 packages, CON-06, ENG-03, ENG-08, ENG-09, TRN-01, HST-01, CTL-02, CTL-05, RLM-02, and OPS-04, through the merge train. CON-06 merged with its `buf breaking` step red as a one time owner exception, because protocol 0.1.0 never shipped. We applied the shared page notes of the batch to Home, the sidebar, Implementation Plan, Engine, Controller, Testing, Project Board Setup, and Coding Standards. The Coding Standards `session_rng` example now keeps the session id above the two state bits that `Pcg64Mcg` forces, which bug #90 reported. The AGT-02 and CTL-06 deliverables now describe the agent initiated session stream. A new component page now counts as linked when its log entry links it, so packages no longer edit Home for that reason.
