@@ -208,6 +208,16 @@ The coordinator may apply the notes below.
 1. [Testing](Testing) lists the make targets per area. It may add `lint-trn`, `test-trn`, and the root only `e2e-trn`, which needs `make build-trn-probe` first, and name `trn.yml` among the workstream workflows.
 2. [Implementation Plan](Implementation-Plan) may mark TRN-03 as done after the merge. RLM-09 can read the `reference` section of each profile file for its transport behavior check.
 
+## [2026-11-03] ingest | UI-00 Web UI stack decision
+
+We proposed the web UI stack as decision record [D11](https://github.com/alrawi/FixingPointSystem/blob/main/docs/decisions/0011-web-ui-stack.md) with status Proposed and added it to the decision index. The record compares React 19 with Vite, Svelte 5 with SvelteKit 3 in static mode, and Vue 3.5 with Vite against license, bundle size, accessibility, OpenAPI 3.1 client generation, live charts, test tools, and maintenance health, with sources from the npm registry and project documentation. It proposes React 19 with Vite 8, TypeScript 6 in strict mode, React Aria Components, openapi-typescript with openapi-fetch, TanStack Query, uPlot, Vitest, and Playwright. We measured baseline bundles of 68.7 kB, 24.9 kB, and 12.8 kB gzip for React, Vue, and Svelte, and openapi-typescript generated types from `contracts/openapi/fps-api-v1.yaml` without warnings. `ui/docs/README.md` lists the stack and the rules that UI packages follow once the owner accepts the record. We created the component page [Web UI](Web-UI). The handoff is `docs/handoff/UI-00.md`, and the package waits for owner approval.
+
+### Shared page notes
+
+- Home and the sidebar should list [Web UI](Web-UI) under Engineering.
+- The TypeScript section of [Coding Standards](Coding-Standards) says the stack is pending UI-00. Once the owner accepts D11, it should name React 19, Vite 8, and TypeScript 6 in strict mode and link the record.
+- The specification decision table should gain a D11 row once the owner decides.
+
 ## [2026-11-03] ingest | CTL-04 Module registry
 
 We added the package `controller/internal/registry/`, which keeps installed modules in a local directory with an `index.json` file and serves `listModules`, `installModule`, `getModule`, and `deleteModule` through a type that embeds `api.Unimplemented`. An install unpacks a tar archive or copies a directory, validates the manifest against `contracts/schemas/module-manifest.schema.json`, checks the SPDX license expression against a GPL-3.0 compatible allow list, checks the files that the manifest names, and records the module tree digest that plans carry. The example `http1` and `dns` modules install with the digests of `contracts/examples/plans/http_dns_smoke.json`, and manifests with unknown or incompatible licenses fail with a 422 problem whose finding names `/license`. `registry.Lookup` gives CTL-03 the manifest of a module by name and version, or the latest version. We added the module registry section to [Controller](Controller). The evidence is `docs/handoff/CTL-04.md` and the tests in `controller/internal/registry/`.
@@ -271,3 +281,7 @@ We added kernel port setup to the crate `fps-hosts` and a section on it at the e
 ## [2026-11-03] plan | Batch 3 merged
 
 The owner merged the ten batch 3 packages, CON-06, ENG-03, ENG-08, ENG-09, TRN-01, HST-01, CTL-02, CTL-05, RLM-02, and OPS-04, through the merge train. CON-06 merged with its `buf breaking` step red as a one time owner exception, because protocol 0.1.0 never shipped. We applied the shared page notes of the batch to Home, the sidebar, Implementation Plan, Engine, Controller, Testing, Project Board Setup, and Coding Standards. The Coding Standards `session_rng` example now keeps the session id above the two state bits that `Pcg64Mcg` forces, which bug #90 reported. The AGT-02 and CTL-06 deliverables now describe the agent initiated session stream. A new component page now counts as linked when its log entry links it, so packages no longer edit Home for that reason.
+
+## [2026-11-03] decision | D11 web UI stack accepted
+
+The owner accepted D11, so the web UI uses React with Vite and strict TypeScript, React Aria Components, openapi-typescript with openapi-fetch, TanStack Query, uPlot for live metrics, and Vitest with Playwright and axe-core. UI-01 and later UI packages follow [Web UI](Web-UI).
