@@ -411,6 +411,19 @@ The coordinator may apply five notes.
 4. The OpenAPI document does not list `/metrics`, and the generated `MetricSample` holds float32 values. A contract change could add the endpoint and give `values` the format double, after which the package can use the generated type.
 5. CTL-09 can read `Aggregator.Totals`, which aggregates every metric over every label with histogram statistics under `<metric>.<stat>`, as test criteria name them. [Home](Home) can mark CTL-08 as ready for review.
 
+## [2026-11-03] ingest | ENG-05 Vectored writes for fill bodies
+
+We made `send` in `engine/fps-interp/` write large `fill()` bodies as vectored writes from the shared filler, which closes Gate 0 carry over item 1. The new public items are `Template::render_parts`, `Part`, and `Filler::as_bytes` in `fps-flow`, and `VECTORED_FILL_MIN` in `fps-interp`. No existing public item changed. The bytes on the wire and the generator draws equal those of the copying render for the same seed, which unit, component, and property tests check. The criterion benchmark `engine/fps-interp/benches/bulk.rs` repeats the S1 bulk workload, and its paired mode recorded `bench/baselines/fps-interp-bulk-container.json`, where the interpreter reaches 1.17 times the hand written session rate on the same host, against 0.77 for the copying send path. We added the section [Vectored writes for fill bodies](Engine#vectored-writes-for-fill-bodies) to the Engine page. The evidence is `docs/handoff/ENG-05.md`, pull request #115, and the tests in `engine/fps-interp/tests/vectored.rs`.
+
+## Shared page notes
+
+- Path exception for the coordinator. `render_parts`, `Part`, and `Filler::as_bytes` live in `engine/fps-flow/src/template.rs` with tests in `engine/fps-flow/src/template/tests.rs`, outside the catalog paths of ENG-05, because the template segments are private to `fps-flow` and the interpreter cannot find `fill()` bodies without them. The change only adds items. The baseline file `bench/baselines/fps-interp-bulk-container.json` is also outside the catalog paths, as the package deliverable asks.
+- [Engine](Engine), crate table. The `fps-interp` row can drop ENG-05 from its next packages and mention vectored fill writes, see [Vectored writes for fill bodies](Engine#vectored-writes-for-fill-bodies).
+- `bench/README.md`, Recorded baselines table. Add the row `baselines/fps-interp-bulk-container.json`, suite `fps-interp-bulk`, host 2 vCPU Firecracker microVM, Intel Xeon at 2.30 GHz, Linux 6.18.44, source `FPS_BENCH_OUT=<file> cargo bench -p fps-interp --bench bulk` of 2026-11-03. The suite writes fps-bench/v1 itself, so it needs no adapter in `bench/`.
+- [Testing](Testing), Performance level. It can name `cargo bench -p fps-interp --bench bulk` as the engine bulk benchmark.
+- Gate 0 report, carry over item 1 is done, and item 3 still applies to the bulk run.
+- Follow up for the ENG workstream. A `fill()` inside a module call argument, such as `http1.response(body=fill(n))`, is still copied, because the module function receives the bytes. A module seam that accepts filler parts would remove that copy.
+
 ## [2026-11-03] plan | Batch 3 merged
 
 The owner merged the ten batch 3 packages, CON-06, ENG-03, ENG-08, ENG-09, TRN-01, HST-01, CTL-02, CTL-05, RLM-02, and OPS-04, through the merge train. CON-06 merged with its `buf breaking` step red as a one time owner exception, because protocol 0.1.0 never shipped. We applied the shared page notes of the batch to Home, the sidebar, Implementation Plan, Engine, Controller, Testing, Project Board Setup, and Coding Standards. The Coding Standards `session_rng` example now keeps the session id above the two state bits that `Pcg64Mcg` forces, which bug #90 reported. The AGT-02 and CTL-06 deliverables now describe the agent initiated session stream. A new component page now counts as linked when its log entry links it, so packages no longer edit Home for that reason.
