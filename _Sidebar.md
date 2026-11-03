@@ -22,5 +22,6 @@
 - [Contracts](Contracts)
 - [Realism](Realism)
 - [Operations](Operations)
+- [Modules](Modules)
 - [Benchmarks](Benchmarks)
 - [Web UI](Web-UI)

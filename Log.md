@@ -371,3 +371,7 @@ The owner accepted D11, so the web UI uses React with Vite and strict TypeScript
 ## [2026-11-03] plan | Batch 4 merged
 
 The coordinator merged the nine batch 4 packages, ENG-02, ENG-04, HST-02, TRN-03, CTL-03, CTL-04, CTL-06, QA-03, and UI-00, after the owner delegated merging on 2026-11-03. The owner accepted D11, the React web UI stack. We applied the shared page notes of the batch to Home, the sidebar, Testing, Controller, Engine, Transport, Coding Standards, the specification decision table, `mk/eng.mk`, and the controller workflow, and we recorded in the [Swarm Protocol](Swarm-Protocol#merge-train) that the coordinator merges and hands the owner only design conflicts, contract changes, and decision records. Bug #90 is closed.
+
+## [2026-11-03] plan | Batch 5 merged
+
+The coordinator merged the six batch 5 packages, ENG-06, ENG-10, CTL-07, CTL-10, MOD-01, and UI-01. MOD-01 is the first application module, and its fixture classified 120 of 120 sessions as HTTP with no tshark parser errors. We applied the batch's shared page notes to Home, the sidebar, Engine, Controller, and Testing, and the root `.gitignore` now keeps module fixture captures. Follow up #102 still owns wiring the REST API, the agent manager, and the run orchestrator into the controller binary.
