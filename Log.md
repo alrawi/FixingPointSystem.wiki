@@ -440,6 +440,18 @@ The coordinator may apply the notes below.
 
 The owner merged the ten batch 3 packages, CON-06, ENG-03, ENG-08, ENG-09, TRN-01, HST-01, CTL-02, CTL-05, RLM-02, and OPS-04, through the merge train. CON-06 merged with its `buf breaking` step red as a one time owner exception, because protocol 0.1.0 never shipped. We applied the shared page notes of the batch to Home, the sidebar, Implementation Plan, Engine, Controller, Testing, Project Board Setup, and Coding Standards. The Coding Standards `session_rng` example now keeps the session id above the two state bits that `Pcg64Mcg` forces, which bug #90 reported. The AGT-02 and CTL-06 deliverables now describe the agent initiated session stream. A new component page now counts as linked when its log entry links it, so packages no longer edit Home for that reason.
 
+## [2026-11-03] ingest | bug-119 Metrics API and /metrics in the controller binary
+
+We fixed bug #119 and added a Metrics in the binary section at the end of the [Controller](Controller) page. The binary `fps-controller` now creates one `metrics.Aggregator`, adds `Aggregator.Observe` to the agent manager observers with `Controller.Observe`, routes the run metrics and the metrics stream to `metrics.NewAPI(agg, ctl.Runs)` with `Controller.SetMetrics`, and serves `metrics.NewPrometheus(agg)` at `GET /metrics` without a token. `TestEndToEnd` sends a snapshot from the fake agent during the run and finds its count in `GET /v1/runs/{id}/metrics` and in `GET /metrics`. The evidence is `make lint-ctl test-ctl` and `docs/handoff/bug-119.md` on the branch `bug/119`.
+
+## Shared page notes
+
+The coordinator may apply three notes.
+
+1. In the Binary wiring section of [Controller](Controller), the routing table row for `GET /v1/runs/{id}/metrics` and `:stream` can name `metrics.API` in place of "or 501", and the subsection Hook for run metrics can point to the section Metrics in the binary, because the hook comment is gone.
+2. The end to end step list in Binary wiring can gain the metrics step between steps 8 and 9, which reads a fake agent snapshot from the run metrics and from `GET /metrics`.
+3. Shared page note 2 of the CTL-08 ingest entry is done, and note 3 of that entry still holds, because the final snapshot of a `StopResult` reaches only the orchestrator.
+
 ## [2026-11-03] decision | D11 web UI stack accepted
 
 The owner accepted D11, so the web UI uses React with Vite and strict TypeScript, React Aria Components, openapi-typescript with openapi-fetch, TanStack Query, uPlot for live metrics, and Vitest with Playwright and axe-core. UI-01 and later UI packages follow [Web UI](Web-UI).
