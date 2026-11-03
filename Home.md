@@ -37,11 +37,13 @@ A new agent reads four pages in order before claiming work.
 |---|---|
 | [Coding Standards](Coding-Standards) | Rules and examples for Rust, Go, Python, TypeScript, shell, contracts, commits, and documentation |
 | [Testing](Testing) | Test levels, modular tests, module tests, regression tests, the namespace harness, and gate suites |
-| [Controller](Controller) | The controller module, its flags, configuration file, logging, health endpoint, REST layer, test compiler, and checks |
+| [Controller](Controller) | The controller module, its flags, configuration file, logging, health endpoint, REST layer, test compiler, configuration store, module registry, agent manager, and checks |
 | [Engine](Engine) | Engine crates, the `SessionIo` seam, and the scenario and template compiler |
 | [Transport](Transport) | Transport backends, starting with the kernel TCP backend, its socket options, and its loopback tests |
 | [Hosts](Hosts) | Host pool address mapping, slicing by agent and worker, and seeded host selection |
 | [Contracts](Contracts) | Contract files and versions, the agent initiated control protocol, and the contract checks |
+| [Benchmarks](Benchmarks) | Benchmark result and baseline format, the comparison tool, and baseline refresh |
+| [Web UI](Web-UI) | The accepted web UI stack (D11) and the UI packages |
 | [Realism](Realism) | The realism runner, its conformance and parser error checks, and the report seam |
 | [Operations](Operations) | Repository operations, including the Project board status sync and its owner setup |
 
@@ -58,4 +60,4 @@ A new agent reads four pages in order before claiming work.
 
 ## Status
 
-Phase 0 is complete, including spike S3. Phase 1 has 24 packages merged after three batches, and the rest are seeded as issues. The coordinator updates this line after each batch.
+Phase 0 is complete, including spike S3. Phase 1 has 33 packages merged after four batches, and the rest are seeded as issues. The coordinator updates this line after each batch.
