@@ -302,6 +302,18 @@ The coordinator may apply three notes.
 2. [Testing](Testing) can name the capabilities contract test in the `test-ctl` row next to the REST layer contract test.
 3. [Home](Home) can mark CTL-10 as ready for review.
 
+## [2026-11-03] ingest | ENG-06 UDP datagram sessions
+
+We added the `DatagramIo` trait, its async helpers, and the in memory `datagram_pair` to `engine/fps-io/`, and UDP sessions to `engine/fps-interp/` with `DatagramOpener`, `Session::run_datagram_program`, `Session::open_datagram`, `Session::run_datagram`, and `Session::set_max_datagram`. Each `send` writes one datagram, each `expect` reads and consumes exactly one datagram that also becomes `last`, an oversized datagram fails with reason `pattern_mismatch`, and `close` releases the socket. The DNS lookup example of the contract passes over the in memory pair, and the datagram limit and the timeouts have tests. Existing public items are unchanged, and the additions are new items plus two new `FailureKind` variants. We added the section [UDP datagram sessions](Engine#udp-datagram-sessions) to the Engine page. The evidence is `docs/handoff/ENG-06.md` and the tests in `engine/fps-interp/tests/datagrams.rs` and `engine/fps-io/tests/datagram.rs`.
+
+## Shared page notes
+
+- [Engine](Engine), crate table. The `fps-io` row can add "and the `DatagramIo` seam with the in memory `datagram_pair`", and the `fps-interp` row can drop ENG-06 from its next packages and mention UDP sessions, see [UDP datagram sessions](Engine#udp-datagram-sessions).
+- [Engine](Engine), the SessionIo seam section. It can point to the new section for UDP flows.
+- Follow up for the ENG workstream, in the `fps-flow` paths. `Op::Expect` drops the per action `max_datagram` of the contract, so the interpreter applies one limit per side through `Session::set_max_datagram`. Carrying the field in `Op::Expect` would let the interpreter honor each action, and it would change a public enum of `fps-flow`.
+- Follow up for ENG-10. The runtime picks `run_program` or `run_datagram_program` from `Flow::l4`, and it calls `set_max_datagram` when a scenario sets a side wide limit.
+- `FailureKind` gained `DatagramTooLarge` and `DatagramMismatch`. A downstream `match` over `FailureKind` without a wildcard arm needs the two arms.
+
 ## [2026-11-03] ingest | UI-01 Web UI skeleton
 
 We created the web UI project in `ui/` with the stack of decision D11 and added the section UI skeleton at the end of the [Web UI](Web-UI) page. The project holds a client generated from the OpenAPI contract with a currency check, a `fetch()` reader for the metrics event stream, token sign in, an accessible layout, a capabilities view, and a mock server built from the contract examples. Every version is pinned and `ui/package-lock.json` locks the tree, and a license check fails on any license outside a GPL-3.0 compatible allow list. The new file `mk/ui.mk` adds the root targets `lint-ui` and `test-ui` and the browser target `e2e-ui`, and the workflow `.github/workflows/ui.yml` runs them. We corrected the claim on the Web UI page that D11 still waits for owner approval. The evidence is `make lint-ui test-ui e2e-ui` and `docs/handoff/UI-01.md` on the branch `wp/UI-01`.
