@@ -171,3 +171,14 @@ We added the crate `engine/fps-sched` with constant and Poisson arrivals, a conc
 
 1. The Crates table of [Engine](Engine) can gain a row for `fps-sched` with the contents "Load profile, session schedule, drain iterator, and injected clock" and the next package ENG-10.
 2. The `session_rng` example in the Rust section of [Coding Standards](Coding-Standards#rust) builds the state as `seed << 64 | session_id`. `Pcg64Mcg::new` forces the two lowest state bits to 1, so session ids 0 to 3 get the same stream. The scheduler shifts the stream above those bits, and the example should do the same or hash the id.
+
+## [2026-11-03] ingest | CTL-02 REST layer from the OpenAPI contract
+
+We added the package `controller/internal/api/`, which serves every operation of `contracts/openapi/fps-api-v1.yaml` under `/v1`. The types and the server interface come from oapi-codegen v2.6.0, the operation table with each `x-required-scope` comes from the same contract, and a test fails when either generated file is stale. Bearer tokens carry the nested scopes read, run, and admin, every error is an RFC 9457 problem, and `api.Unimplemented` answers each operation with a 501 problem until its package implements it. The contract test calls every operation with five kinds of token and validates each request and response against the contract with kin-openapi. We added the REST layer section to [Controller](Controller). The evidence is `docs/handoff/CTL-02.md` and the tests in `controller/internal/api/`.
+
+## Shared page notes
+
+- [Home](Home), Controller row. Change the summary to "The controller module, its flags, configuration file, logging, health endpoint, REST layer, and checks".
+- [Testing](Testing), the CTL rows. `make test-ctl` now also runs the contract test of the REST layer and the check that the generated code in `controller/internal/api/` matches the contract.
+- Follow up for the CTL workstream. The binary does not mount the API yet, because the controller configuration has no token setting. The package that adds `tokens` to `controller/internal/app` (CTL-01 paths) also adds one line to `controller/cmd/fps-controller/main.go` after `app.New`, namely `api.New(api.Unimplemented{}, tokens, logger).Mount(a)`, or the implementation that embeds `api.Unimplemented`.
+- Follow up for the CON workstream. The contract writes enums such as `RunState` without a type, which OpenAPI 3.1 allows. Adding `type: string` to those enums would let the code generator read the contract without the rewrite in `controller/internal/api/contract/`.
