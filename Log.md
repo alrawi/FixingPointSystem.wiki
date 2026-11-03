@@ -382,6 +382,21 @@ We added the `dns` module under `modules/dns/` and a section on it at the end of
 - `fixture_peer` of the dns module runs UDP flows over Tokio UDP sockets. When TRN-02 merges, a later package can switch it to the kernel UDP backend.
 - A test configuration cannot name a zone file yet. A later contract change could add a module setting for it, which `Dns::new` already accepts.
 
+## [2026-11-03] ingest | CTL-17 Controller binary wiring
+
+We wired every controller package into `fps-controller` and added a Binary wiring section at the end of the [Controller](Controller) page. The new package `controller/internal/wiring` opens the configuration store and the module registry, creates the agent manager and the run orchestrator, adapts the registry and the agent manager to the catalog and inventory interfaces of the store, the orchestrator, and the capabilities endpoint, and combines every REST handler into the one `api.ServerInterface` that `api.New` mounts. The binary serves the REST API and the agent gRPC service side by side and shuts both down on SIGINT or SIGTERM. The configuration gained `tokens` with scopes and token files, `data_dir`, `store_path`, `grpc_listen`, and `agent_auto_enroll`, and the flags `-data-dir` and `-grpc-listen`. An end to end test builds the binary, registers a fake agent over gRPC, installs and lists the example modules, stores and validates a configuration, starts and stops a run over REST, and checks persistence after a restart. The evidence is `make lint-ctl test-ctl` and `docs/handoff/CTL-17.md` on the branch `wp/CTL-17`. This package closes the gap that follow up #102 raised.
+
+## Shared page notes
+
+The coordinator may apply six notes.
+
+1. The Layout table of [Controller](Controller) can gain the row `internal/wiring/` with the purpose "Builds the controller from its packages, the registry and agent adapters, and the combined REST server", and the sentence above the table can say that the module has more than two packages.
+2. Three earlier sections of [Controller](Controller) are stale. Running the binary can list the flags `-grpc-listen` and `-data-dir`, Configuration file can point to the new keys in Binary wiring, and the sentence in Tokens and scopes that says the binary does not mount the API yet can go. The sentence in Capabilities endpoint about follow up #102 can say that `internal/wiring` holds the two adapters.
+3. Hook for CTL-08. `cmd/fps-controller/main.go` marks the place in `serve`, before `ctl.Mount(a)`, where the metrics package joins with `ctl.SetMetrics(handler)`, `ctl.Observe(observer)`, and `a.Handle("GET /metrics", promHandler)`. When CTL-08 merges first or in the same train, the coordinator or a follow up adds those three lines. `wiring.MetricsHandler` names the two methods that the handler needs.
+4. The workflow `.github/workflows/controller.yml` does not run on changes under `contracts/examples/**`, and the end to end test installs `contracts/examples/modules/` and stores `contracts/examples/tests/http_smoke.yaml`. Adding that path would let an example change run the test.
+5. [Testing](Testing), the CTL rows. `make test-ctl` now also runs `TestEndToEnd` in `controller/cmd/fps-controller`, which builds the binary and drives it with a fake agent over real sockets, and `TestServerRoutesEveryOperation` in `controller/internal/wiring`.
+6. [Home](Home) can mark CTL-17 as ready for review. QA-04 (Gate 1) now has a controller binary that serves the API and the agent service.
+
 ## [2026-11-03] plan | Batch 3 merged
 
 The owner merged the ten batch 3 packages, CON-06, ENG-03, ENG-08, ENG-09, TRN-01, HST-01, CTL-02, CTL-05, RLM-02, and OPS-04, through the merge train. CON-06 merged with its `buf breaking` step red as a one time owner exception, because protocol 0.1.0 never shipped. We applied the shared page notes of the batch to Home, the sidebar, Implementation Plan, Engine, Controller, Testing, Project Board Setup, and Coding Standards. The Coding Standards `session_rng` example now keeps the session id above the two state bits that `Pcg64Mcg` forces, which bug #90 reported. The AGT-02 and CTL-06 deliverables now describe the agent initiated session stream. A new component page now counts as linked when its log entry links it, so packages no longer edit Home for that reason.
