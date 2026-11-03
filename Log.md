@@ -360,6 +360,17 @@ The coordinator may apply four notes.
 3. CTL-08 and CTL-09 can read the totals and the verdict of `runs.Run` and replace `Config.Evaluator` with the full criteria evaluation.
 4. [Home](Home) can mark CTL-07 as ready for review.
 
+## [2026-11-03] ingest | UI-02 Module library view
+
+We added the module list view and the module detail view to the web UI and a Module library section at the end of the [Web UI](Web-UI) page. The list view at `/modules` shows every installed module and links each one to its detail view at `/modules/{name}/{version}`, which shows the manifest fields, the license and provenance, the scenarios, the parameters, and the template functions. The client follows `next_page_token` across pages, the query cache retries only errors that may heal, and the mock server gained paging and fault injection for module lists. The evidence is `make lint-ui test-ui`, `make e2e-ui`, and `docs/handoff/UI-02.md` on the branch `wp/UI-02`.
+
+## Shared page notes
+
+The coordinator may apply two notes.
+
+1. [Home](Home) can mark UI-02 as ready for review.
+2. [Testing](Testing) can note that the UI component tests start one mock server per test when a test needs an empty registry or an injected fault.
+
 ## [2026-11-03] plan | Batch 3 merged
 
 The owner merged the ten batch 3 packages, CON-06, ENG-03, ENG-08, ENG-09, TRN-01, HST-01, CTL-02, CTL-05, RLM-02, and OPS-04, through the merge train. CON-06 merged with its `buf breaking` step red as a one time owner exception, because protocol 0.1.0 never shipped. We applied the shared page notes of the batch to Home, the sidebar, Implementation Plan, Engine, Controller, Testing, Project Board Setup, and Coding Standards. The Coding Standards `session_rng` example now keeps the session id above the two state bits that `Pcg64Mcg` forces, which bug #90 reported. The AGT-02 and CTL-06 deliverables now describe the agent initiated session stream. A new component page now counts as linked when its log entry links it, so packages no longer edit Home for that reason.
