@@ -208,6 +208,19 @@ The coordinator may apply the notes below.
 1. [Testing](Testing) lists the make targets per area. It may add `lint-trn`, `test-trn`, and the root only `e2e-trn`, which needs `make build-trn-probe` first, and name `trn.yml` among the workstream workflows.
 2. [Implementation Plan](Implementation-Plan) may mark TRN-03 as done after the merge. RLM-09 can read the `reference` section of each profile file for its transport behavior check.
 
+## [2026-11-03] ingest | CTL-06 Agent manager
+
+We added the agent manager `controller/internal/agents`, the generated protocol package `controller/internal/agents/agentpb`, and the fake agents `controller/internal/fakeagent`, and an Agent manager section at the end of the [Controller](Controller) page. The manager serves `Register` and `Session` of `ControllerService`, keeps the inventory with enrollment, reservation, release, and heartbeat timeouts, and serves the `/v1/agents` operations as a type that embeds `api.Unimplemented`. The generator compiles `agent.proto` with protocompile and runs the pinned plugins through `go tool`, and a test keeps the generated files current. `TestThreeAgents` covers registration, reservation, release, and a missed heartbeat with three fake agents and a fake clock. The module `controller/go.mod` gained `google.golang.org/grpc`, `google.golang.org/protobuf`, and `github.com/bufbuild/protocompile`, two `tool` lines for the plugins, and newer indirect `golang.org/x` modules. The evidence is `make lint-ctl test-ctl` and `docs/handoff/CTL-06.md` on the branch `wp/CTL-06`.
+
+## Shared page notes
+
+The coordinator may apply four notes.
+
+1. The Layout table of [Controller](Controller) can gain the rows `internal/agents/` with the purpose "Agent manager, Register and Session, inventory, and /v1/agents", and `internal/fakeagent/` with the purpose "Fake agents for controller tests".
+2. [Testing](Testing) can name `controller/internal/fakeagent` as the fake for agent neighbors in controller component tests.
+3. CTL-05 can move from its hand written plan types to `agentpb.Plan` in a follow up, since the controller now generates protobuf code.
+4. [Home](Home) can mark CTL-06 as ready for review.
+
 ## [2026-11-03] plan | Batch 3 merged
 
 The owner merged the ten batch 3 packages, CON-06, ENG-03, ENG-08, ENG-09, TRN-01, HST-01, CTL-02, CTL-05, RLM-02, and OPS-04, through the merge train. CON-06 merged with its `buf breaking` step red as a one time owner exception, because protocol 0.1.0 never shipped. We applied the shared page notes of the batch to Home, the sidebar, Implementation Plan, Engine, Controller, Testing, Project Board Setup, and Coding Standards. The Coding Standards `session_rng` example now keeps the session id above the two state bits that `Pcg64Mcg` forces, which bug #90 reported. The AGT-02 and CTL-06 deliverables now describe the agent initiated session stream. A new component page now counts as linked when its log entry links it, so packages no longer edit Home for that reason.
