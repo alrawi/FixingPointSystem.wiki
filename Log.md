@@ -99,6 +99,18 @@ We reworked the unreleased agent control protocol 0.1.0 in `contracts/proto/fps/
 - The AGT-02 entry in `plan/work-packages.yaml` still asks for "A tonic server and a client loop". After CON-06 the agent serves no gRPC service, so the deliverable should read "A tonic client loop that registers with a configured controller and serves commands on the session stream". The CTL-06 deliverable should read "The controller side of Register and the Session stream" in place of "Register and Heartbeat".
 - The Rust mirror comment in `engine/fps-agent/src/proto.rs` names `AgentService`, which AGT-02 should update when it adds generated types.
 
+## [2026-11-03] ingest | ENG-09 Statistics collection
+
+We implemented `fps-stats` with per worker shards keyed by the catalog names of `contracts/metrics/catalog.yaml`, HDR histograms, the merge of cumulative worker snapshots, and the proto3 JSON mapping of `CounterSnapshot`. The [Engine](Engine) page gained the section "Statistics collection", which records the recording rules, the merge, and the JSON form. The crate depends on `hdrhistogram` with only its serialization feature, `base64`, `serde_json`, and `thiserror`, and its tests on `serde`, `serde_norway`, and `proptest`. The evidence is `cargo test -p fps-stats` and `docs/handoff/ENG-09.md` on the branch `wp/ENG-09`.
+
+## Shared page notes
+
+The crates table on the [Engine](Engine) page still says that `fps-stats` is empty. We left the table alone because other engine packages edit the page in the same batch. The coordinator should replace the `fps-stats` row with the text below.
+
+| Crate | Contents | Next package |
+|---|---|---|
+| [`fps-stats`](https://github.com/alrawi/FixingPointSystem/tree/main/engine/fps-stats) | The catalog table, per worker shards, HDR histograms, the snapshot merge, and the proto3 JSON mapping of `CounterSnapshot` | ENG-10 publishes one snapshot per second from the worker runtime |
+
 ## [2026-11-03] ingest | RLM-02 Parser error checks with Zeek and tshark
 
 We added the `parser_errors` check to the realism runner in `realism/`. It runs tshark and Zeek out of process, joins their findings to the session table, and reports parser errors and malformed packets per application, with the report format raised to 0.2.0. We created the component page [Realism](Realism) and linked it from Home and the sidebar, as the coordinator approved. The evidence is `docs/handoff/RLM-02.md` and the tests in `realism/tests/`, which include a run of the real tshark 4.2.2 on a capture with one malformed DNS message that reports exactly one parser error.
