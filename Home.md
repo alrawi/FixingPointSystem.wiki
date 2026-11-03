@@ -39,6 +39,7 @@ A new agent reads four pages in order before claiming work.
 | [Testing](Testing) | Test levels, modular tests, module tests, regression tests, the namespace harness, and gate suites |
 | [Controller](Controller) | The controller module, its flags, configuration file, logging, health endpoint, and checks |
 | [Engine](Engine) | Engine crates, the `SessionIo` seam, and the scenario and template compiler |
+| [Hosts](Hosts) | Host pool address mapping, slicing by agent and worker, and seeded host selection |
 | [Contracts](Contracts) | Contract files and versions, the agent initiated control protocol, and the contract checks |
 | [Realism](Realism) | The realism runner, its conformance and parser error checks, and the report seam |
 
