@@ -424,6 +424,18 @@ We made `send` in `engine/fps-interp/` write large `fill()` bodies as vectored w
 - Gate 0 report, carry over item 1 is done, and item 3 still applies to the bulk run.
 - Follow up for the ENG workstream. A `fill()` inside a module call argument, such as `http1.response(body=fill(n))`, is still copied, because the module function receives the bytes. A module seam that accepts filler parts would remove that copy.
 
+## [2026-11-03] ingest | TRN-02 Kernel UDP backend
+
+We added kernel UDP sessions to `engine/fps-backend-kernel` and documented them in the section [Kernel UDP backend](Transport#kernel-udp-backend) of the Transport page. `KernelDatagram` implements `DatagramIo` over a connected UDP socket. `Connector::connect_datagram` binds a pool source address within the configured port range and connects to the peer, and `KernelDatagramListener` binds a pool address and opens one connected session socket per peer in a reuse port group, with the first datagram queued in user space. Server sessions hand datagrams of other peers that reach their socket before the connect back to the listener, which we found necessary when the first acceptance runs lost requests. A pending receive also waits on the error readiness of the socket, so ICMP port unreachable reaches the interpreter as `ConnectionRefused`. `DatagramConnectOpener` and `DatagramAcceptOpener` implement `DatagramOpener` for the interpreter. The loopback test exchanges 10,000 request and response pairs from 100 source addresses in 127.0.0.0/8 in about half a second, and the DNS lookup example of the contract runs through the interpreter over kernel sockets. The crate now depends on `fps-interp`, and its tests on `fps-flow`, both inside the workspace, so `Cargo.lock` changed. The one new `unsafe` block casts the receive buffer for `socket2` inside the existing module `sys`. The evidence is `docs/handoff/TRN-02.md` on the branch `wp/TRN-02`.
+
+## Shared page notes
+
+The coordinator may apply the notes below.
+
+1. [Engine](Engine) says in the section on the DatagramIo seam that TRN-04 implements the trait over kernel UDP sockets. TRN-02 did, so the sentence may name TRN-02 and link [Kernel UDP backend](Transport#kernel-udp-backend). The crate table rows of `fps-io` and `fps-backend-kernel` may drop the note that TRN-02 adds UDP.
+2. [Engine](Engine) says that `fps-backend-kernel` has one allowed `setsockopt` module. The module now also casts the receive buffer of UDP sessions, so the sentence may say one allowed socket module.
+3. [Implementation Plan](Implementation-Plan) may mark TRN-02 as done after the merge. The runtime can wire UDP flows with the two openers, which a later ENG or AGT package may pick up.
+
 ## [2026-11-03] plan | Batch 3 merged
 
 The owner merged the ten batch 3 packages, CON-06, ENG-03, ENG-08, ENG-09, TRN-01, HST-01, CTL-02, CTL-05, RLM-02, and OPS-04, through the merge train. CON-06 merged with its `buf breaking` step red as a one time owner exception, because protocol 0.1.0 never shipped. We applied the shared page notes of the batch to Home, the sidebar, Implementation Plan, Engine, Controller, Testing, Project Board Setup, and Coding Standards. The Coding Standards `session_rng` example now keeps the session id above the two state bits that `Pcg64Mcg` forces, which bug #90 reported. The AGT-02 and CTL-06 deliverables now describe the agent initiated session stream. A new component page now counts as linked when its log entry links it, so packages no longer edit Home for that reason.
