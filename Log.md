@@ -99,6 +99,17 @@ We reworked the unreleased agent control protocol 0.1.0 in `contracts/proto/fps/
 - The AGT-02 entry in `plan/work-packages.yaml` still asks for "A tonic server and a client loop". After CON-06 the agent serves no gRPC service, so the deliverable should read "A tonic client loop that registers with a configured controller and serves commands on the session stream". The CTL-06 deliverable should read "The controller side of Register and the Session stream" in place of "Register and Heartbeat".
 - The Rust mirror comment in `engine/fps-agent/src/proto.rs` names `AgentService`, which AGT-02 should update when it adds generated types.
 
+## [2026-11-03] ingest | TRN-01 Kernel TCP backend
+
+We created the crate `engine/fps-backend-kernel`, which implements `SessionIo` over kernel TCP sockets, and added the [Transport](Transport) page. Clients bind host pool source addresses with `IP_BIND_ADDRESS_NO_PORT` and an optional per socket port range through `IP_LOCAL_PORT_RANGE`, listeners accept on pool addresses with a configurable backlog, and both apply buffer size, Nagle, and linger options. The acceptance test opens 10,000 sessions from 100 source addresses in 127.0.0.0/8 without an address error. Because `socket2` 0.6 exposes neither socket option, the crate denies `unsafe` code and allows it in one private module that calls `setsockopt`, which the Transport page records. We linked the page from [Home](Home) and the sidebar with the coordinator's approval. The evidence is `cargo test -p fps-backend-kernel` and `docs/handoff/TRN-01.md` on the branch `wp/TRN-01`.
+
+## Shared page notes
+
+The coordinator may apply the notes below.
+
+1. [Engine](Engine) states that every engine crate carries `#![forbid(unsafe_code)]`. The crate `fps-backend-kernel` carries `#![deny(unsafe_code)]` with one allowed module, so the sentence should name it as the exception and link [Transport](Transport#unsafe-code).
+2. [Implementation Plan](Implementation-Plan) may mark TRN-01 as done after the merge. TRN-02 and TRN-03 share the path `engine/fps-backend-kernel/`, so they cannot run in the same batch.
+
 ## [2026-11-03] ingest | ENG-09 Statistics collection
 
 We implemented `fps-stats` with per worker shards keyed by the catalog names of `contracts/metrics/catalog.yaml`, HDR histograms, the merge of cumulative worker snapshots, and the proto3 JSON mapping of `CounterSnapshot`. The [Engine](Engine) page gained the section "Statistics collection", which records the recording rules, the merge, and the JSON form. The crate depends on `hdrhistogram` with only its serialization feature, `base64`, `serde_json`, and `thiserror`, and its tests on `serde`, `serde_norway`, and `proptest`. The evidence is `cargo test -p fps-stats` and `docs/handoff/ENG-09.md` on the branch `wp/ENG-09`.
