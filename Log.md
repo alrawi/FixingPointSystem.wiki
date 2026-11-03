@@ -88,6 +88,17 @@ We added the workflow `.github/workflows/project-sync.yml` and the command `tool
 
 - `_Sidebar.md` and [Home](Home). Add a link to [Operations](Operations) next to the other component pages.
 
+## [2026-11-03] ingest | CON-06 Agent initiated control connection
+
+We reworked the unreleased agent control protocol 0.1.0 in `contracts/proto/fps/agent/v1/agent.proto`, which applies the owner decision that agents register with the controller. The controller now serves `ControllerService` with the unary `Register` and the bidirectional `Session` stream, and we removed `AgentService` entirely. The session carries heartbeats and their acknowledgements, the `prepare`, `start`, and `stop` commands with their results, and counter snapshots. Failed commands carry the new `ErrorCode` enum, whose numbers equal the gRPC status codes. The `Plan` message and the capability messages are unchanged. The [contracts README](https://github.com/alrawi/FixingPointSystem/blob/main/contracts/README.md) now describes registration, the session messages, the agent state machine, connection loss, and both error code tables. The OpenAPI `registerAgent` operation now enrolls an agent identity ahead of time, and OpenAPI moved to 0.2.0. `tools/contracts/test_plans.py` gained tests for the protocol shape. We created the component page [Contracts](Contracts). The handoff is `docs/handoff/CON-06.md`, and the package waits for owner approval.
+
+### Shared page notes
+
+- Home and the sidebar list [Contracts](Contracts) under Engineering, which this package added as an approved exception.
+- The seam table of the [Implementation Plan](Implementation-Plan) should say that agents dial the controller and that the controller serves `ControllerService`.
+- The AGT-02 entry in `plan/work-packages.yaml` still asks for "A tonic server and a client loop". After CON-06 the agent serves no gRPC service, so the deliverable should read "A tonic client loop that registers with a configured controller and serves commands on the session stream". The CTL-06 deliverable should read "The controller side of Register and the Session stream" in place of "Register and Heartbeat".
+- The Rust mirror comment in `engine/fps-agent/src/proto.rs` names `AgentService`, which AGT-02 should update when it adds generated types.
+
 ## [2026-11-03] ingest | RLM-02 Parser error checks with Zeek and tshark
 
 We added the `parser_errors` check to the realism runner in `realism/`. It runs tshark and Zeek out of process, joins their findings to the session table, and reports parser errors and malformed packets per application, with the report format raised to 0.2.0. We created the component page [Realism](Realism) and linked it from Home and the sidebar, as the coordinator approved. The evidence is `docs/handoff/RLM-02.md` and the tests in `realism/tests/`, which include a run of the real tshark 4.2.2 on a capture with one malformed DNS message that reports exactly one parser error.
