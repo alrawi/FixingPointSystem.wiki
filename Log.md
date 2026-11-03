@@ -547,3 +547,7 @@ The coordinator merged the six batch 6 packages, CTL-17, CTL-08, TRN-02, MOD-02,
 ## [2026-11-03] plan | Batch 7 merged
 
 The coordinator merged AGT-01, CTL-09, ENG-07, and the fix for bug #119. The standalone agent ran the HTTP and DNS example plan in the namespace harness with 38,107 successful sessions on each side and none failed, and the controller binary now serves run metrics and `/metrics`. Bug #124 tracks wiring the CTL-09 evaluator and report endpoint into the binary. Phase 1 has three open packages, AGT-02, RLM-03, and the Gate 1 suite QA-04.
+
+## [2026-11-03] plan | Batch 8 merged
+
+The coordinator merged batch 8, which held [AGT-02](Agent#controller-session) in PR #129, RLM-03 in PR #127, and bug #124 in PR #126. The cleanup applied the shared page notes of the three entries to [Agent](Agent), [Controller](Controller), [Testing](Testing), [Modules](Modules), and [Home](Home). It added the target `test-agt-controller` to `mk/agt.mk` and the job `controller-e2e` to the `agt` workflow, which runs the real controller against the real agent over loopback. Bug #128 tracks run ids that carry the `cfg_` prefix of configuration ids. QA-04, the Gate 1 suite, is the last open package of Phase 1.
