@@ -532,6 +532,17 @@ The owner accepted D11, so the web UI uses React with Vite and strict TypeScript
 
 The coordinator merged the nine batch 4 packages, ENG-02, ENG-04, HST-02, TRN-03, CTL-03, CTL-04, CTL-06, QA-03, and UI-00, after the owner delegated merging on 2026-11-03. The owner accepted D11, the React web UI stack. We applied the shared page notes of the batch to Home, the sidebar, Testing, Controller, Engine, Transport, Coding Standards, the specification decision table, `mk/eng.mk`, and the controller workflow, and we recorded in the [Swarm Protocol](Swarm-Protocol#merge-train) that the coordinator merges and hands the owner only design conflicts, contract changes, and decision records. Bug #90 is closed.
 
+## [2026-11-03] ingest | CON-07 API contract fields for failure reasons and cleanup
+
+We applied decision D12 items 19 and 20 to the controller API and documented the result in the section Failure reasons and the metrics endpoint of [Contracts](Contracts). OpenAPI moves to 0.3.0 with additive changes only. `Run.reason` says why a run failed or was aborted. The verdict and its criteria became the named schemas `RunVerdict` and `CriterionResult`, and each criterion result gained `reason` beside `observed` and `passed`. Every enum names `type: string`, and `MetricSample.values` carries format double. The new document `contracts/openapi/fps-metrics.yaml` describes `GET /metrics` on the controller root, open by default and with an optional bearer scheme for the token setting of CTL-19. We regenerated `controller/internal/api` and `ui/src/api/schema.d.ts`, changed `runs.ToAPI` to build the named types, and set `api.APIVersion` to 0.3.0. No handler fills the new fields, which CTL-20 does. The entry `contracts/changes/CON-07.md` records the change, and the evidence is `docs/handoff/CON-07.md` on the branch `wp/CON-07`.
+
+## Shared page notes
+
+The coordinator may apply the notes below.
+
+1. `contracts/README.md` may add a row for `openapi/fps-metrics.yaml` to its file table, with the text "Prometheus exposition at `GET /metrics` outside `/v1` (OpenAPI 3.1)".
+2. [Implementation Plan](Implementation-Plan) may mark CON-07 as done after the merge, which unblocks CTL-20 together with CON-09.
+
 ## [2026-11-03] ingest | bug-128 Run ids carry their own run_ prefix
 
 We fixed bug #128 and added a section [Run ids](Controller#run-ids) at the end of the [Controller](Controller) page. The run orchestrator now defaults `runs.Config.NewID` to the new `runs.RandomID`, which returns `run_` and 24 random hex digits in place of the `cfg_` ids of the configuration store. `TestDefaultRunIDsCarryRunPrefix` checks the prefix, the length, the contract id pattern, and a run created with the default generator. No test or script compares run ids with `cfg_`. The evidence is `make lint-ctl test-ctl` and `docs/handoff/bug-128.md` on the branch `bug/128`. The fix changes no contract and adds no dependency.
