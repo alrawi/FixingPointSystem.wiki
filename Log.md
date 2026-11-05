@@ -573,3 +573,12 @@ The coordinator merged batch 8, which held [AGT-02](Agent#controller-session) in
 ## [2026-11-04] decision | D12 answers to the Phase 1 owner questions
 
 The owner answered all 23 open questions of Phase 1, and decision record `docs/decisions/0012-phase-1-owner-answers.md` keeps them. Agents need Linux 6.3 or newer, `GET /metrics` stays open with an optional token, CI pins one Zeek version, and the owner's Linux server becomes the benchmark host. The plan gains the Phase 1 follow ups CON-07, CON-08, CON-09, CTL-18, CTL-19, CTL-20, AGT-06, ENG-14, RLM-11, QA-08, and MOD-19, which [Work Packages Phase 1](Work-Packages-Phase-1) lists, and the Phase 2 packages CON-10 and CTL-21. [Coding Standards](Coding-Standards) now names the private `sys` module rule for socket options.
+
+## [2026-11-05] ingest | AGT-06 Kernel requirement and redial policy
+
+We applied decision D12 items 3 and 11 to the agent. `fps-agent connect` and `fps-agent run` read the kernel release through the injectable `SystemRoot` and refuse a kernel before Linux 6.3 with an error that names `IP_LOCAL_PORT_RANGE`. The redial backoff now carries jitter, restarts at 200 ms after an abort or after a session that opened, and a new flag `--redial-limit SECONDS`, which defaults to 300, ends the agent with exit code 3 after that much failed redialing, where 0 means no limit. We added the sections Kernel requirement and Redial policy to [Agent](Agent), a crate README, and the target `test-agt-redial` in `mk/agt.mk`. The evidence is `docs/handoff/AGT-06.md`, `engine/fps-agent/tests/detect.rs`, `tests/redial.rs`, and `tests/exit_codes.rs`.
+
+### Shared page notes
+
+- [Testing](Testing): the row `test-agt` could add `tests/redial.rs` and `tests/exit_codes.rs`, and a row could list the new target `test-agt-redial`.
+- [Implementation Plan](Implementation-Plan): any seam table that names the kernel version should say that the agent now requires Linux 6.3 or newer.
