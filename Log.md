@@ -532,6 +532,10 @@ The owner accepted D11, so the web UI uses React with Vite and strict TypeScript
 
 The coordinator merged the nine batch 4 packages, ENG-02, ENG-04, HST-02, TRN-03, CTL-03, CTL-04, CTL-06, QA-03, and UI-00, after the owner delegated merging on 2026-11-03. The owner accepted D11, the React web UI stack. We applied the shared page notes of the batch to Home, the sidebar, Testing, Controller, Engine, Transport, Coding Standards, the specification decision table, `mk/eng.mk`, and the controller workflow, and we recorded in the [Swarm Protocol](Swarm-Protocol#merge-train) that the coordinator merges and hands the owner only design conflicts, contract changes, and decision records. Bug #90 is closed.
 
+## [2026-11-03] ingest | bug-128 Run ids carry their own run_ prefix
+
+We fixed bug #128 and added a section [Run ids](Controller#run-ids) at the end of the [Controller](Controller) page. The run orchestrator now defaults `runs.Config.NewID` to the new `runs.RandomID`, which returns `run_` and 24 random hex digits in place of the `cfg_` ids of the configuration store. `TestDefaultRunIDsCarryRunPrefix` checks the prefix, the length, the contract id pattern, and a run created with the default generator. No test or script compares run ids with `cfg_`. The evidence is `make lint-ctl test-ctl` and `docs/handoff/bug-128.md` on the branch `bug/128`. The fix changes no contract and adds no dependency.
+
 ## [2026-11-03] plan | Batch 5 merged
 
 The coordinator merged the six batch 5 packages, ENG-06, ENG-10, CTL-07, CTL-10, MOD-01, and UI-01. MOD-01 is the first application module, and its fixture classified 120 of 120 sessions as HTTP with no tshark parser errors. We applied the batch's shared page notes to Home, the sidebar, Engine, Controller, and Testing, and the root `.gitignore` now keeps module fixture captures. Follow up #102 still owns wiring the REST API, the agent manager, and the run orchestrator into the controller binary.
