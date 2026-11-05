@@ -543,6 +543,16 @@ The coordinator may apply the notes below.
 1. `contracts/README.md` may add a row for `openapi/fps-metrics.yaml` to its file table, with the text "Prometheus exposition at `GET /metrics` outside `/v1` (OpenAPI 3.1)".
 2. [Implementation Plan](Implementation-Plan) may mark CON-07 as done after the merge, which unblocks CTL-20 together with CON-09.
 
+## [2026-11-03] ingest | CON-08 Metric catalog views, reasons, and side label
+
+We moved the metric catalog to version 0.2.0. Every metric names its API view, the histogram statistic suffixes form a fixed list in the catalog, the `reason` label gains `datagram_rejected`, `template_error`, and `extension_error`, and session and transport metrics gain the `side` label. The engine mirrors of the labels and reasons follow, because their contract tests read the catalog. [Contracts](Contracts) has a new section, and evidence is in `docs/handoff/CON-08.md` and `contracts/changes/CON-08.md`.
+
+### Shared page notes
+
+- `controller/internal/metrics/catalog.yaml` must become a byte copy of `contracts/metrics/catalog.yaml` again. The controller workflow does not run on catalog changes, so the copy test `TestCatalogMatchesContract` in `controller/internal/metrics/prometheus_test.go` fails on the next controller pull request until a CTL package copies the file. The controller tests pass with the copied file.
+- `tools/contracts/validate.py` keeps its own `HISTOGRAM_STATS` list. A small follow up could read the list from `histogram_statistics` in the catalog, so the two can never drift.
+- The controller workflow could add `contracts/metrics/**` to its path filters, so a catalog change runs the copy test.
+
 ## [2026-11-03] ingest | bug-128 Run ids carry their own run_ prefix
 
 We fixed bug #128 and added a section [Run ids](Controller#run-ids) at the end of the [Controller](Controller) page. The run orchestrator now defaults `runs.Config.NewID` to the new `runs.RandomID`, which returns `run_` and 24 random hex digits in place of the `cfg_` ids of the configuration store. `TestDefaultRunIDsCarryRunPrefix` checks the prefix, the length, the contract id pattern, and a run created with the default generator. No test or script compares run ids with `cfg_`. The evidence is `make lint-ctl test-ctl` and `docs/handoff/bug-128.md` on the branch `bug/128`. The fix changes no contract and adds no dependency.
