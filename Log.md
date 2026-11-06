@@ -682,6 +682,15 @@ The coordinator may apply the notes below.
 4. [Testing](Testing), the CTL rows. `make test-ctl` now also runs `TestGoldenLabeledReport`, `TestClientSideIsTheDefault`, `TestRunEvaluatorDecidesHistogramsByRunID`, and the reason tests in `controller/internal/runs/reasons_test.go`.
 5. [Home](Home) and [Implementation Plan](Implementation-Plan) can mark CTL-20 as ready for review.
 
+## [2026-11-06] ingest | CTL-18 compiler port pinning, host share rates, seeds, and module settings
+
+The test compiler now applies decision D12 items 7, 8, 9, and 22. A port location `<agent>/<interface>` pins the port and its host pools to that agent, and a bare or `*/` interface spreads them across the agents that have it. A mix entry gets rates only on workers that own hosts of its client pool, so a pool with fewer hosts than workers leaves some workers without rates while the total stays as configured. A configuration without a seed gets a random nonzero seed that the compiler draws once per run, and a seed of 0 is rejected. `modules.<name>.settings` validates against the settings schema of the manifest and the plan carries the settings in the module entry. Golden plans cover a pinned port, a pool smaller than the worker count, and a module setting. We documented the rules in [Controller](../Controller.md#test-compiler).
+
+### Shared page notes
+
+- [Contracts](../Contracts.md): `fps.agent.v1.ModuleRef` has no field for module settings, so the compiler writes `settings` ahead of the contract and an agent that parses plans with the current proto rejects a plan with settings. A contract change package needs to add `ModuleRef.settings` as a `google.protobuf.Struct`, and AGT needs to read it.
+- [Contracts](../Contracts.md): after CTL-18, `contracts/examples/tests-pending/port_locations.yaml` and `dns_zone.yaml` compile. `filtered_criteria.yaml` still waits for CTL-20.
+
 ## [2026-11-06] ingest | ENG-14 failure reasons and side label in engine statistics
 
 We added `Side`, `FailureReason`, `SessionCounters`, and `TransportCounters` to `engine/fps-stats/` (`src/series.rs`). They register and record the `sessions.failed` counters for all 12 reasons, including `datagram_rejected`, `template_error`, and `extension_error`, and the session and transport counters with the `side` label of catalog 0.2.0. The tests in `engine/fps-stats/tests/series.rs` show each new reason and both sides in a merged snapshot and in the proto3 JSON, and compare both enums with `contracts/metrics/catalog.yaml`. The catalog contract tests in `tests/catalog.rs` stay green, and the catalog table in `src/catalog.rs` already followed CON-08. We added the section [Side label and failure reasons](Engine#side-label-and-failure-reasons) to the Engine page. The evidence is `docs/handoff/ENG-14.md`.
