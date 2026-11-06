@@ -651,3 +651,11 @@ We applied decision D12 items 5 and 23 in `realism/` and the two realism workflo
 ## [2026-11-05] plan | Batch 9 merged
 
 The coordinator merged the Gate 1 suite QA-04 in PR #143, the fix for bug #128 in PR #147, and the four batch 9 packages AGT-06 in PR #151, CTL-19 in PR #149, RLM-11 in PR #150, and QA-08 in PR #148, which four Sonnet worker agents built in parallel. QA-08 merged so that the owner can start its first nightly run from `main`, and its issue stays blocked until the owner registers the `fps-bench` runner. The coordinator approved the contract pull requests of CON-07, CON-08, and CON-09, which wait for the owner, and seeded the 55 Phase 2 packages as issues. We applied the shared page notes of the batch to [Home](Home), the sidebar, [Testing](Testing), [Implementation Plan](Implementation-Plan), and [Operations](Operations), and linked the new page [Gates](Gates). Gate 1 waits for owner sign off.
+
+## [2026-11-06] ingest | QA-08 owner host baseline
+
+The owner registered the `fps-bench` runner on an 8 vCPU Intel Core i7-8705G with Linux 7.0. The first scheduled run and a manual run timed out on almost every scenario after the first, because Tailscale loads conntrack and the suite filled its 262,144-entry table. The owner applied a oneshot unit that exempts loopback from conntrack and sets the `performance` governor, and the next run, 42231498234, finished with no failures. We recorded it as `bench/baselines/s1-engine-owner-host.json` and documented the host tuning in `bench/README.md` and [Benchmarks](../Benchmarks.md).
+
+### Shared page notes
+
+None.
