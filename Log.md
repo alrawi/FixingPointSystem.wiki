@@ -756,6 +756,16 @@ The new package `controller/internal/runs/calibrate/` (decision D12 item 10) cor
 - [Implementation Plan](../Implementation-Plan.md) and the catalog: the orchestrator wiring (a calibration loop in `internal/runs/`) and the agent side are not in any package of CTL-21. The wiring needs `UpdateRates` of CON-05 and its handler in AGT-05, so the coordinator should add it to CTL-12 (`mixcontrol`) or to a follow up issue.
 - The rates use the client side counters `bytes.tx` plus `bytes.rx` and `sessions.succeeded` of the scenario view. If the metrics catalog gives a per mix entry bytes per session metric later, the orchestrator can read it directly.
 
+## [2026-11-06] ingest | CON-05 agent control protocol v0.2
+
+The agent control protocol moves to 0.2.0. `SessionResponse` carries the new commands `update_rates`, `start_capture`, and `stop_capture`, and `CommandResult` carries their results. `ModuleRef` gains the fields `signature` and `signature_key_id`, and its field number 6 stays free for the `settings` field of CON-11. `buf breaking` reports no finding against 0.1.0, and a control run that moved a field number showed that the check detects breaks. We described the additions in [Contracts](../Contracts.md#version-020-additions), and `contracts/changes/CON-05.md` states the compatibility.
+
+### Shared page notes
+
+- [Contracts](../Contracts.md): the table of contract files in `contracts/README.md` still names protocol 0.1.0, and that file lies outside the paths of CON-05. The coordinator should update the row when it folds the entry.
+- [Testing](../Testing.md) and the catalog: nothing changes, but the shape test `tools/contracts/test_plans.py` now lists the new command arms and checks the `ModuleRef` field numbers.
+- Generated and mirrored code that must follow the proto file, owned by other packages: `controller/internal/agents/agentpb/agent.pb.go` and `agent_grpc.pb.go` (run `go generate .` in that directory, and the test `TestGeneratedCodeIsCurrent` fails until then), `engine/fps-agent/src/proto.rs` and `tests/contract.rs` (the `ModuleRef` mirror), `engine/fps-agent/src/convert.rs` (two `pb::ModuleRef` literals), and `engine/fps-agent/src/capabilities.rs` (`ENGINE_API` and the header test).
+
 ## [2026-11-06] ingest | MOD-03 content generators
 
 The new module `content` ships five native template functions: `content.html`, `content.json`, `content.text`, `content.email`, and `content.binary`. Each takes a `size` in bytes and a `seed`. A seed of zero or more fixes the bytes, and the default of -1 draws from the session generator, so a replay reproduces the bytes. Every generator is synthetic: it builds its output from word lists and sentence grammars that the crate holds, reads no file, opens no connection, and uses names from invented syllables and addresses under the reserved `.test` domain. The module README carries the provenance note. Text and email bodies come in English, German, French, Spanish, Italian, Russian, and Chinese. The binary kinds are PNG, GIF, JPEG, PDF, ZIP, GZIP, and raw bytes, with correct lengths, offsets, and checksums and without a compression library. The JPEG kind has the marker structure of a JFIF file but no image scan.
