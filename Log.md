@@ -864,3 +864,13 @@ The template compiler of `fps-flow` now follows scenario contract v0.3. It accep
 - Contracts: nothing in `contracts/` changed. The example `web_profile.yaml` stays in `scenarios-pending/`, because the controller compiler of CTL does not know `profiles` and `dist` yet. `tests/contract_examples.rs` reads only `scenarios/`, so `tests/profiles.rs` loads the pending file by path. When the controller learns the syntax, a CON package can move the file to `scenarios/`, list it in the manifest, and add its golden dump.
 - Controller: the controller compiler, which Go code in `controller/` implements, still rejects `profiles` and `dist`. No work package covers it yet, so the coordinator may want a CTL follow-up that teaches it the two roots before a plan can carry such a scenario.
 - Implementation Plan: the follow-up ENG-16 of batch 11 is done.
+
+## [2026-11-07] plan | Batch 12 merged
+
+Sonnet worker agents built batch 12, and the coordinator merged ENG-15 in PR #233, ENG-16 in PR #234, ENG-13 in PR #235, ENG-12 in PR #236, CTL-23 in PR #238, and CTL-22 in PR #237. A stopped launch left leases on CTL-22 and CTL-23, which the coordinator released before it dispatched them again. CTL-23 found that the two intermittent controller tests raced in their own assumptions and fixed both, and CTL-22 merged after it picked up that fix. IMG-01 now builds a static musl agent and a static controller, so the image no longer depends on the host's C library, and it waits for the owner host test.
+
+We added the `eng-capture` workflow, which runs the tshark tests of `fps-capture` with `FPS_REQUIRE_CAPTURE_TOOLS=1`, a row for it in [Testing](../Testing.md), and the Home status. The catalog gains ENG-18 (rate handles and paused worker wake in the runtime, which AGT-05 now depends on), CTL-25 (scenario contract v0.3 in the controller registry), and CON-12 (side selection in the run metrics API).
+
+### Shared page notes
+
+None.
