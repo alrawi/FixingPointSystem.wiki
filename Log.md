@@ -897,6 +897,17 @@ The crate `engine/fps-runtime/` now exposes the rate handles of its client worke
 - AGT-05 (`engine/fps-agent/`): keep `let control = handle.rate_control();` from the TCP `RuntimeHandle`, set `FlowRef::entry = Some(mix_entry.id.clone())` for every flow in `assemble.rs` (today `FlowRef::new` leaves it `None`, so the registry keys by scenario name, which is wrong when two entries share a scenario), and serve `UpdateRates` with `control.update(&[(entry_id, Objective::SessionsPerSecond(total))])`, or `control.scale(...)` for CTL-21 factors. The UDP runtime in `fps-agent/src/udp.rs` has its own workers and no handles yet, so UDP mix entries are not in the registry and AGT-05 must decide how `UpdateRates` treats them (the Engine page notes the gap).
 - Testing page: the runtime rate test measures wall time with a 15 percent tolerance, which is flaky only on a host that starves threads for more than about 100 ms.
 
+## [2026-11-08] ingest | CTL-13 HTML report
+
+The package `controller/internal/report/html` renders the run report of CTL-09 as one self contained HTML page with a summary, the criteria with observed values, results, and reasons, the realism results, and inline SVG line charts of the per second series. The page has an inline style sheet, follows `prefers-color-scheme`, prints well, and makes no external request. Golden pages for the pass, fail, degraded, and labeled reports and a parser based check for external references guard it. The [Controller](../Controller.md) page has a section `HTML report`.
+
+### Shared page notes
+
+- Controller REST: `GET /v1/runs/{id}/report?format=html` is in the OpenAPI contract and answers 501 from `report.API.GetRunReport`. A follow up in `controller/internal/report/` must call `html.FromReport` and `html.Render`, with samples from `Aggregator.Samples`, and serve the body as `html.ContentType`. CTL-13 owns only the new subpackage, so the handler change is left out.
+- Objective: `report.Report` does not hold the load objective, so the page takes it from `html.Options.Objective`. The handler needs the configuration of the run to fill it.
+- Realism: the report has an empty `realism` list, and the page shows rows once `Options.Realism` has them.
+- Testing: the new Make targets `lint-ctl-report-html` and `test-ctl-report-html` are in `mk/ctl.mk`. `lint-ctl` and `test-ctl` already cover the package.
+
 ## [2026-11-08] ingest | CLI-01 Python SDK
 
 The new package `sdk/python/` provides `fixingpoint`, a Python 3.10 client of the controller API with no runtime dependency. A committed generator, `sdk/python/scripts/generate_client.py`, turns `contracts/openapi/fps-api-v1.yaml` into `fixingpoint/_generated.py`, which holds TypedDicts and one method per operation, and `--check` fails when the committed file drifts from the contract. `Client` adds bearer token support, problem detail errors, and the helpers `start_run` (from a config id or document), `wait_for_run` (timeout, exponential backoff, failure reason), `get_report` (JSON, CSV, HTML), and `run_and_report`. The 30 tests run against a standard library stub server that answers each operation with the examples of the OpenAPI document. We described the design in [SDK](SDK).
