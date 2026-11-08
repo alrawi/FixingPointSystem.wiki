@@ -953,3 +953,13 @@ The module registry now validates scenario files, which it did not do before: it
 - Testing: `controller/internal/registry/scenario_test.go` adds the schema copy equality test, installs of the example `web_profile.yaml` (pending and listed), and a table of rejected profile and dist cases. `make test-ctl-registry` and `make lint-ctl-registry` run the package alone.
 - Contracts: nothing changed. `go generate ./internal/registry` now refreshes the scenario schema copy as well. The CON-10 note says the controller compiler does not know the syntax, and this package did not change `internal/compiler`, so a plan that carries such a scenario still needs a follow-up there.
 - Implementation Plan: CTL-25 of batch 12 is done once merged.
+
+## [2026-11-08] plan | Batch 13 merged, image passes on the owner host
+
+The owner host built the qcow2 image of IMG-01 and passed all 26 boot checks, after IMG-01 switched to a static musl agent and a static controller and the coordinator fixed the Packer output directory that the host test found. The coordinator merged IMG-01 in PR #224, CTL-25 in PR #243, CLI-01 in PR #245, ENG-18 in PR #246, CTL-13 in PR #244, CTL-15 in PR #247, and CON-11 in PR #248, whose Go bindings the `regen-agentpb` workflow regenerated. CON-11 moved the three pending example tests into `contracts/examples/tests/` and set the agent protocol to 0.2.1.
+
+We added the `cli-sdk` workflow, linked [Image](../Image.md) and [SDK](../SDK.md) from Home and the sidebar, added the SDK row to [Testing](../Testing.md), and updated the Home status. The catalog gains CTL-26 (serve the HTML report), CTL-27 (mutual TLS in the controller), and AGT-08 (mutual TLS and enrollment in the agent).
+
+### Shared page notes
+
+None.
