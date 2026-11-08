@@ -888,6 +888,20 @@ We added the `eng-capture` workflow, which runs the tshark tests of `fps-capture
 
 None.
 
+## [2026-11-08] ingest | CLI-01 Python SDK
+
+The new package `sdk/python/` provides `fixingpoint`, a Python 3.10 client of the controller API with no runtime dependency. A committed generator, `sdk/python/scripts/generate_client.py`, turns `contracts/openapi/fps-api-v1.yaml` into `fixingpoint/_generated.py`, which holds TypedDicts and one method per operation, and `--check` fails when the committed file drifts from the contract. `Client` adds bearer token support, problem detail errors, and the helpers `start_run` (from a config id or document), `wait_for_run` (timeout, exponential backoff, failure reason), `get_report` (JSON, CSV, HTML), and `run_and_report`. The 30 tests run against a standard library stub server that answers each operation with the examples of the OpenAPI document. We described the design in [SDK](SDK).
+
+### Shared page notes
+
+- Home and sidebar: link the new page [SDK](SDK) once the batch merges.
+- Testing: add the SDK row, `cd sdk/python && python3 -m pytest -q` for the tests and `python3 scripts/generate_client.py --check` for the currency check, which needs PyYAML from `sdk/python/requirements-dev.txt`.
+- Coding Standards: the SDK follows the Python section (ruff, `mypy --strict`, pytest). The generated file is excluded from ruff and from mypy errors.
+- Makefile area: no `mk/cli.mk` exists, and the package may not add shared files, so `make lint test` does not run the SDK yet. Suggested file, which CLI-02 can extend for the Go client: `LINT_TARGETS += lint-cli-sdk`, `lint-cli-sdk: ruff format --check`, `ruff check`, and `mypy --config-file sdk/python/pyproject.toml sdk/python/fixingpoint sdk/python/scripts sdk/python/tests`, all with `cd sdk/python`; `TEST_TARGETS += test-cli-sdk` with `cd sdk/python && $(PYTHON) -m pytest -q`.
+- CI: no workflow covers `sdk/python/`. A new `.github/workflows/cli-sdk.yml` is needed: triggers on `sdk/python/**`, `contracts/openapi/**`, and `.github/**`; one job on `ubuntu-24.04` with `actions/setup-python@v5` at 3.12, `pip install -r sdk/python/requirements-dev.txt`, then the commands above. Add a matrix entry for Python 3.10 for the tests only, because the SDK promises 3.10 and the repository CI uses 3.12 everywhere else.
+- Contracts: the OpenAPI document has no per operation response examples, only `examples` on a few properties. The stub therefore builds bodies from the schemas. A CON package could add `examples` to the responses of `getRun`, `getRunReport`, and `startRun`, and the stub would use them without change. The SDK does not generate the SSE stream `streamRunMetrics`, which a follow-up may add with a small iterator helper.
+- Implementation Plan: CLI-01 is done once merged.
+
 ## [2026-11-08] ingest | CTL-25 scenario contract v0.3 in the controller registry
 
 The module registry now validates scenario files, which it did not do before: it read only the `scenario` name and left the rest to later stages. `internal/registry` embeds `contracts/schemas/scenario.schema.json` (v0.3) and checks every scenario that the manifest lists and every `scenarios-pending/*.yaml` file against it. A small Go parser for the template grammar then applies the v0.3 rules of CON-10 to the action templates: `profiles.<name>` must name a profile that the scenario declares, and `dist.pareto`, `dist.lognormal`, `dist.exponential`, and `dist.uniform` follow the argument and literal range rules. A module whose scenario declares profiles and calls dist installs, and a scenario with an undeclared profile is rejected with a finding at `file:<path>#<JSON Pointer>`. See [Controller](../Controller.md#install).
