@@ -738,6 +738,19 @@ We added the crate `engine/fps-wasm/`, which loads components of the `extension`
 - Follow up for decision record 0010. Its conformance tests need a native extension and the `Extension` and `ExtensionSession` traits, which no crate defines yet.
 - Root `Cargo.lock` gained the wasmtime tree (70 packages). Every license is on the `deny.toml` allow list, and `cargo deny` was not run locally.
 
+## [2026-11-06] ingest | IMG-01 qcow2 base image
+
+IMG-01 adds `image/`, which builds an Ubuntu 24.04 LTS qcow2 appliance with Packer's QEMU builder from the official cloud image. The image holds the controller and the agent with systemd units, cloud-init NoCloud defaults, and an isolated management interface `mgmt0`. The controller listens on the management address only. The nftables table `inet fps_isolation` drops forwarded packets into and out of `mgmt0` and drops connections to ports 22, 8443, and 8444 on other interfaces, and sysctl keeps `ip_forward` off. `image/build.sh` and `image/boot-test.sh` give a copy and paste build and a boot test that checks `GET /v1/capabilities` on the management interface and that forwarding between the management and test interfaces drops. We documented the design in the new page [Image](Image).
+
+The sandbox has no KVM, Packer, or `ip`. We ran ShellCheck, `nft -c`, and the static checks locally, and the owner's host runs the build and the boot test.
+
+### Shared page notes
+
+- Home and the sidebar: link the new page [Image](Image) under the component pages.
+- [Testing](Testing): IMG has `make lint-img`, `make test-img`, and `make e2e-img` (the namespace test of the rules). The boot test stays out of `make` because it needs KVM and a built image, and IMG-04 runs it in CI.
+- `mk/img.mk` is new, and it follows the one file per workstream rule of the root Makefile.
+- The module trees `modules/http1` and `modules/dns` ship in the image unfiltered. The plan digest of a module covers its tree, so a later package must decide whether the agent loads modules from the image or from the controller registry.
+
 ## [2026-11-06] ingest | TRN-04 TLS transport module
 
 The crate `fps-module-tls` in `modules/tls/native` wraps any `SessionIo` in TLS 1.2 or 1.3 with rustls and the ring provider, the combination of spike S2. It has client and server profiles for versions, SNI, ALPN, key exchange groups, and cipher suite order, a `RunAuthority` that issues server certificates per run, resumption through a connector that owns its ticket store, handshake reports for the `tls.*` metrics and the `side` label, error values that carry the `alert` label names, and an `NssKeyLog` for the SSLKEYLOGFILE format. The session wrapper is written over `rustls::Connection`, so the crate needs no `tokio-rustls`, and it adds only `thiserror` to the dependencies of the spike, which the workspace already uses.
