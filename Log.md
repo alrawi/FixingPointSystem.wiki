@@ -1585,6 +1585,16 @@ The OpenAPI document moves to 0.7.0, additively. `Capabilities` gains the option
 - CI: the pinned oasdiff version is in `.github/workflows/openapi-breaking.yml` (`OASDIFF_VERSION`). A dependency bot or the coordinator raises it by hand.
 - Go code the coordinator regenerates (`api.gen.go`): the stub, `APIVersion` 0.7.0, the `pending` method, and `pendingOps` were already edited by this package.
 
+## [2026-11-09] ingest | IMG-05 Container images
+
+IMG-05 adds container images and a compose lab under `image/containers/`. `Dockerfile.controller` builds the static controller (Go, CGO off) into an empty root file system as user 10001, and has a second target, `tools`, with the lab helpers. `Dockerfile.agent` builds the static musl agent into an empty root file system as user 10002, with the `http1` and `dns` module trees. Base images are pinned by digest. `compose.yaml` runs one controller and two agents on a lab network: the step `prep` writes the admin API token to a volume, `enroll` mints one enrollment token per agent through the admin socket and publishes the public CA certificate, and the agents enroll over HTTPS and register over mutual TLS. `lab/run-test.sh` runs a short `http1` and `dns` test with the client side in agent1 and the server side in agent2. The workflow `containers.yml` builds the images, runs the lab on a GitHub hosted runner, and uploads the logs. We updated [Image](../Image.md) with the section Containers.
+
+### Shared page notes
+
+- [Operations](../Operations.md): the security rules list may name `containers.yml` as a workflow that runs on hosted runners only, with a read only token, no secrets, and no registry login or push.
+- [Testing](../Testing.md): the table of workflows may list `containers.yml` as the build of the container images and the compose lab test.
+- `mk/img.mk`: add `image/containers/run-lab.sh`, `image/containers/static-check.sh`, and the three scripts in `image/containers/lab/` to `IMG_SHELL_FILES`, and let `test-img` call `image/containers/static-check.sh` (it needs no Docker daemon).
+
 ## [2026-11-09] ingest | RLM-05 Content variety check
 
 We added the `content` check to the realism report. The runner reassembles the payloads of each TCP direction from the sequence numbers, splits HTTP/1 streams into messages and UDP into datagrams, and hashes each normalized unit with SHA-256. HTTP units drop the headers that vary without changing the content, such as `Date` and `ETag`, DNS units drop the transaction identifier, and a labels file can drop more headers. The duplicate ratio is counted per application and direction, and the check fails when an application is above `content.max_duplicate_ratio`, which defaults to 1% and which `--max-duplicate-ratio` overrides. The entry also reports the size distribution (quantiles, standard deviation, and coefficient of variation) and compares it with `content.sizes` when the labels give one. Encrypted sessions are skipped and counted, because the RLM-04 decryption path gives no plaintext. The report format moved to 0.5.0. The evidence is `docs/handoff/RLM-05.md` and `realism/tests/test_content.py`, which builds a capture with repeated bodies that fails and a varied capture that passes. We described the check in [Realism](Realism#content-variety-check).
