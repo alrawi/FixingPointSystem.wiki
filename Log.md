@@ -1014,6 +1014,19 @@ The controller serves the agent gRPC service over mutual TLS by default. `wiring
 - Edits outside the paths of the package, which the owner asked for and which CTL-27 could not avoid: `controller/internal/app/` gained the five settings, because the YAML keys live in `app.Config` and an unknown key is an error, and the two scripts that start the controller with the real Rust agent (`engine/fps-agent/tests/controller_e2e.sh` and `tests/gates/gate1/run.sh`) set `insecure_plain_grpc: true` until AGT-08.
 - Contract and plan: no contract changed. AGT-08 needs the pieces that the Controller page lists under "What the agent must change", and it can read the CA from `pki_dir/ca.crt` or pin the fingerprint that the controller logs as `ca_sha256`.
 
+## [2026-11-09] ingest | IMG-02 first boot roles and tuning
+
+IMG-02 adds a role selector and tuning profiles to the appliance image. The seed writes `/etc/fps/role.env` through cloud-init `write_files`, with `FPS_ROLE` set to `controller`, `agent`, or `all-in-one` (the default, which keeps the behavior of IMG-01). `fps-role.service` marks, enables, and disables the units of the role at every boot, and the controller and agent units start only when their marker exists. `fps-tune.service` applies the profile of the role. The agent profile isolates CPUs (`isolcpus`, `nohz_full`, `rcu_nocbs`, and `taskset` for the agent), reserves 2 MiB hugepages, sets the sysctls of the agent (port range, `somaxconn`, file limits) and loads the loopback notrack table when `nf_conntrack` is loaded, all sized from the CPU count and the memory of the VM. The kernel options need one reboot, which the VM does by itself, and the step is idempotent and records its result in `/etc/fps/tune.applied`. The controller role has no tuning, and all-in-one gets the sysctls only. `image/boot-test.sh` takes `--role controller|agent|all-in-one|all`, seeds the role, and checks which units run and which do not, plus the tuning (`/proc/cmdline`, isolated CPUs, hugepage count, agent pinning). The new page section is [Image](Image#roles-and-tuning).
+
+The sandbox has no KVM. We ran ShellCheck, `make lint-img test-img`, and the offline tests of the role parser and the tuning logic (`image/tests/role-test.sh` and `image/tests/tune-test.sh`, with a fake systemctl, update-grub, sysctl, and nft). The owner's host runs the boot test for each role.
+
+### Shared page notes
+
+- [Testing](Testing): `make test-img` now also runs two offline tests (`role-test.sh`, `tune-test.sh`), and the boot test has a `--role` option. The agent role boots with 4 CPUs and 4 GiB.
+- `mk/img.mk` lists the new scripts in `IMG_SHELL_FILES`.
+- `agent_auto_enroll` stays true in every role, so a controller VM accepts any agent on its management network without enrollment. CTL-27 and AGT-08 should decide how the controller role narrows this.
+- IMG-04 (CI boot test) should boot `--role all-in-one` first, and the agent role there needs a runner with at least 4 vCPUs and 4 GiB, plus time for the self reboot.
+
 ## [2026-11-09] ingest | CON-12 side selection in the run metrics API
 
 `GET /v1/runs/{id}/metrics` and `GET /v1/runs/{id}/metrics:stream` take the optional query parameter `side` (`client` or `server`, default `client`), and the controller API moves from 0.3.0 to 0.4.0. We chose a minor number because the change adds a parameter, as CON-07 added fields, and the REST version has no admission rule like the `engine_api` rule of CON-11. Omitting `side` keeps the client side answer. The handler in `controller/internal/metrics/rest.go` passes the side to `Window.Side` and `Aggregator.LatestSide`, and `api.APIVersion` names 0.4.0. The UI schema and the Python SDK are regenerated, and `api.gen.go` waits for the coordinator's regeneration. We documented the change in [Contracts](../Contracts.md#side-selection-in-the-run-metrics-api).
