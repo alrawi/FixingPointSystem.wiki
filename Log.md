@@ -1616,6 +1616,15 @@ CON-17 adds the flow action `tls_upgrade` to the scenario schema and moves the s
 - Go: no code change is needed. `controller/internal/registry/schema/scenario.schema.json` is a byte copy of the contract and was refreshed in this pull request, as `TestEmbeddedScenarioSchemaMatchesContract` requires. Go cannot build in the worker sandbox, so CI runs it.
 - [Testing](../Testing.md) and the plan: no change. MOD-20 (STARTTLS variants) depends on CON-17 and AGT-14.
 
+## [2026-11-09] ingest | ENG-22 Refuse tls_upgrade on UDP in the flow loader
+
+ENG-22 closes the gap that CON-17 left between the two validators. `tools/contracts/validate.py` refused `tls_upgrade` in a UDP flow, but `check_action` of `fps-flow` accepted it and the runtime failed the session with `internal`. `check_action` now returns the new `LoadError::TlsUpgradeOnUdp` with the message "tls_upgrade applies only to TCP flows", at the location of the action. The check runs on every action that `walk` visits, so it holds at any depth of `loop` and `branch`. Three fixtures carry the verdicts for both validators in `engine/fps-flow/tests/fixtures/verdicts.yaml`: `tls_upgrade_tcp` (accept, top level and inside a loop, both sides), `tls_upgrade_udp` (reject), and `tls_upgrade_udp_nested` (reject, a branch arm inside a loop). `tests/fixtures.rs` and `tests/test_fixtures.py` both pass, with the same error pointers. We described the rule in [Engine](../Engine.md#tls-upgrade-of-a-running-session).
+
+### Shared page notes
+
+- Testing: no change. The new fixtures run in the existing `test-eng` target, which runs `cargo test -p fps-flow` and the pytest of `engine/fps-flow/tests`.
+- The `internal` reason for a UDP flow in the failure table of ENG-20 stays as a defence for programs that bypass the check, for example a `Program` compiled from a hand built document.
+
 ## [2026-11-09] plan | Batch 20 merged
 
 The coordinator merged CTL-36 in PR #327, RLM-05 in PR #328, TRN-05 in PR #329, AGT-11 in PR #331, MOD-09 in PR #333, MOD-10 in PR #332 (after resolving a Modules.md conflict), IMG-05 in PR #330 (after adding its scripts to `mk/img.mk`), CON-16 in PR #326 (after regenerating `api` and `agentpb` and resolving the wiring merge with CTL-36), and CON-17 in PR #334. Two tests failed once and passed on re-run, the CLI end to end test and the agent enrollment test; CLI-03 and AGT-15 track them.
