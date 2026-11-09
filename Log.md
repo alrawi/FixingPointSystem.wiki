@@ -1463,6 +1463,16 @@ The loopback test `engine/fps-runtime/tests/tls_upgrade.rs` runs an inline SMTP 
 - [Testing](../Testing.md): the `test-eng` row names the crates under `engine/`, and `fps-runtime` now runs `tests/tls_upgrade.rs`, which needs no external tool.
 - The root `Cargo.lock` gained `fps-module-tls` and `ring` in the dependency list of `fps-runtime`, both already locked. `ring` is a dev dependency of the new test.
 
+## [2026-11-09] ingest | IMG-04 Image boot test in CI
+
+IMG-04 adds the workflow `image.yml`. It builds the controller and the static musl agent, builds the image with Packer and QEMU on a GitHub hosted runner, boots the all-in-one role with KVM (TCG as fallback), runs the boot checks and a short HTTP and DNS run inside the VM through the controller REST API and the image's own agent over mutual TLS, uploads the logs and reports, and writes a job summary. The new scripts are `image/tests/vm-run.sh` and `image/ci-summary.sh`, `image/boot-test.sh` gained `--run` and `FPS_TEST_ARTIFACT_DIR`, and `image/build.sh` gained `FPS_SSH_TIMEOUT`. We updated [Image](../Image.md) with the section CI boot test.
+
+### Shared page notes
+
+- [Operations](../Operations.md): the security rules list may name `image.yml` as a workflow that runs on hosted runners only, with a read only token and no secrets.
+- [Testing](../Testing.md): the table of workflows may list `image.yml` as the CI boot test of the image.
+- `mk/img.mk`: add `image/tests/vm-run.sh` and `image/ci-summary.sh` to `IMG_SHELL_FILES`.
+
 ## [2026-11-09] ingest | RLM-04 TLS decryption and JA4 checks
 
 We added the `encryption` check to the realism report. A labels file with a `tls` section names the client profiles and the JA4 fingerprint of each, and a session rule with `tls_profile` ties sessions to a profile. The check samples up to `tls.sample` of those sessions, runs tshark once with the keys that a pcapng capture embeds and with an optional `--keylog` file, and counts a session as decrypted when tshark reads the Finished message of both sides. It computes JA4 for each sampled ClientHello with `realism/ja4.py`, which follows the FoxIO specification and reproduces its worked example `t13d1516h2_8daaf6152771_e5627efa2ab1`, and it compares the result with the profile and with the `tls.handshake.ja4` field of tshark 4.2. A mismatch fails the check and names the parts of the fingerprint that differ. The report format moved to 0.4.0. The evidence is `docs/handoff/RLM-04.md` and the tests `realism/tests/test_ja4.py` and `realism/tests/test_encryption.py`, which build TLS 1.2 and 1.3 captures from real handshakes and run the installed tshark for a matching and a mismatched profile, with embedded and sidecar keys. We described the check in [Realism](Realism#encryption-check).
