@@ -918,6 +918,15 @@ The package `controller/internal/report/html` renders the run report of CTL-09 a
 - Realism: the report has an empty `realism` list, and the page shows rows once `Options.Realism` has them.
 - Testing: the new Make targets `lint-ctl-report-html` and `test-ctl-report-html` are in `mk/ctl.mk`. `lint-ctl` and `test-ctl` already cover the package.
 
+## [2026-11-08] ingest | CTL-26 Serve the HTML report
+
+`GET /v1/runs/{id}/report?format=html` now answers 200 with the page of `report/html`, the content type `text/html; charset=utf-8`, and `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`. The handler builds the report as for JSON and adds the per second samples of the run (`report.SampleSource`, set by `NewAPI` from the aggregator) and its objective (`report.ObjectiveSource`, `report.ConfigObjectives` over the configuration store). `report` cannot import `report/html`, so the page comes from a `report.HTMLRenderer` function that `html.Renderer` implements. The [Controller](../Controller.md) page has the details in `HTML report`, section `Serving`.
+
+### Shared page notes
+
+- Wiring: `controller/internal/wiring/controller.go` gained `htmlReport`, called on the `report.API` of `New` and of `SetReport`. `cmd/fps-controller` is unchanged. CTL-27 edits the same package, so expect a small merge in `controller.go`.
+- Testing: the API tests are in `controller/internal/report/html/serve_test.go` and run under the existing `lint-ctl-report-html` and `test-ctl-report-html` targets, which cover the subpackage. The `report` package targets cover the rest. No new target.
+
 ## [2026-11-08] ingest | CTL-15 mutual TLS between controller and agents
 
 The package `controller/internal/pki/` gives the control channel mutual TLS. `pki.Open` generates an ECDSA P-256 controller CA on the first start and stores `ca.key` with mode 0600 in a 0700 directory, and it refuses a loose key, half a CA, a mismatched pair, or a damaged state. `NewToken` creates a single use enrollment token for one agent identity with an expiry, and the state keeps only a SHA-256 digest that the check compares in constant time. `Enroll` exchanges a valid token and a CSR for a 24 hour client certificate whose subject common name is the agent id, `Renew` replaces a certificate that the agent presents before it expires, and `Revoke` ends an identity through an allow list of issued serials, so a certificate without a record fails closed. `ServerTLSConfig` builds the gRPC server configuration with `RequireAndVerifyClientCert`, and `Handler` with `EnrollTLSConfig` serves `POST /enroll` and `POST /renew`. Tests on real TLS connections over loopback show that a fresh certificate is accepted and that no certificate, a certificate of another CA, an expired certificate, and a revoked identity are rejected, and that a reused or expired token is refused. The [Controller](../Controller.md#mutual-tls) page describes the package and the wiring that remains.
