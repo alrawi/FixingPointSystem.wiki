@@ -1637,6 +1637,18 @@ TRN-05 found that rustls cannot produce a browser ClientHello: all four profiles
 
 None.
 
+## [2026-11-10] ingest | CTL-37 List configurations and controller version
+
+`GET /v1/configs` (`listConfigs`) no longer answers 501. `store.Handler` serves it from the new `Repository.List`, newest first, with `page_size` (1 to 500, default 50) and an opaque `page_token`, in the design of `listRuns`: the order is a creation sequence, and the token names the last sequence of the page, so a configuration stored between two requests never shifts or repeats an item. The sequence is a new column `seq` (`INTEGER PRIMARY KEY AUTOINCREMENT`, schema version 2), which a migration fills from the old rows in creation order, so tokens survive a restart and `VACUUM`. `GET /v1/capabilities` reports `controller_version` from the version stamp of CTL-33 (`buildVersion()` in `cmd/fps-controller`), passed through `api.WithControllerVersion` and `wiring.Options.Version`. `fps config list` asks the controller and uses its history file only when the first request answers 501. The contract tests validate every `listConfigs` response against the OpenAPI document, and the controller and CLI end to end tests cover the listing and the version. We described the changes in [Controller](Controller) and [CLI](CLI).
+
+The package changed files outside its catalog paths: `controller/internal/wiring/` (the `pending.ListConfigs` stub, `pendingOps` of the wiring test, and `Options.Version`) and `cli/` including `cli/e2e`, because its deliverables and acceptance name them.
+
+### Shared page notes
+
+- Testing: `TestServerRoutesEveryOperation` now expects two pending operations, `getRunMetrics` and `streamRunMetrics`, if a count is stated anywhere.
+- Contracts: none. `listConfigs` and `controller_version` are implemented exactly as the OpenAPI document defines them. A dev build reports `(devel)` as `controller_version`, because `buildVersion()` returns it when no stamp and no module version exist.
+- Implementation Plan: CTL-37 is done once merged.
+
 ## [2026-11-10] ingest | RLM-08 Session structure check
 
 We added the `session_structure` check to the realism report. The runner reads the flow graph of a scenario file (flows with their transport and server port, `after` edges, and `spawn` edges with their loop and branch counts), groups the sessions of the capture by client address into scenario instances, and compares the connection count and the order with the graph. A flow occurs as often as its parent spawns it, an `after` edge requires the later flow to start once the earlier flow completed, and a `spawn` edge requires the child to start while its parent runs. A failure names the scenario, the instance, and the violated edge with both sessions and their times. The check is opt in, through a `structure` section in the labels or `--scenario FILE`, and the report format moved to 0.6.0. The evidence is `docs/handoff/RLM-08.md` and `realism/tests/test_structure.py`, where the `web_browse` scenario of the specification (a lookup, then the page) passes and a capture with the page fetch before the lookup fails on the edge `after lookup -> page`, and where the `mixed_session` scenario of `modules/ftp` checks one control and three data connections. We described the check, its grouping rule, and its limits in [Realism](Realism#session-structure-check).
