@@ -1084,6 +1084,30 @@ None.
 - `tests/gates/gate1/run.sh` still starts the controller with `insecure_plain_grpc: true` and the agent with an `http://` address, and both keep working, so the package left it alone. Switching it means the same four changes as `controller_e2e.sh`: an `enroll_listen`, a token, `--cert-dir`, and `--tls-ca`.
 - Findings for the coordinator and the owner. (a) The controller sends only its leaf certificate in the TLS handshake. If `serverCertificate` in `controller/internal/pki/tlsconfig.go` also sent the CA certificate (`Certificate: [][]byte{der, caDER}`), the agent could verify a pinned fingerprint before it sends the token, and `--tls-ca-sha256` would be as safe as a CA file. This is a CTL follow up of one line plus a test, and the agent code would then need a verifier that looks for the pinned certificate in the chain. (b) A pinned fingerprint that does not match is detected after the exchange, so the token is spent. (c) The agent renews with the key it enrolled with. A key rotation needs one atomic switch of the key and certificate pair, for example one file with both. (d) `Register` and `Session` now end on SIGTERM while a silent controller holds the call, which `session.rs` did not do before.
 
+## [2026-11-09] ingest | CTL-24 throughput calibration in the run loop
+
+The run orchestrator in `controller/internal/runs/` now calls the CTL-21 calibration for `throughput_bps` objectives. It builds `calibrate.State` from the compiled plans and the `expected_bytes` of the catalog, samples the client side `bytes.tx`, `bytes.rx`, and `sessions.succeeded` of each mix entry every window (5 s by default, configurable), and sends `UpdateRates` with each agent's whole total per entry (compiled rates times the factor) when the factor changes. Agents with `engine_api` below 0.2.0 never get the command and are logged once. Each change of the factor is a log line and a `CalibrationStep` in `Run.Calibration`. Other objectives are untouched. An end to end test with simulated agents whose sessions carry four times the expected bytes ends within 5 percent of the objective. The [Controller](../Controller.md#throughput-calibration-in-the-run-loop) page describes the loop.
+
+### Shared page notes
+
+- Follow up for CTL-06 (`controller/internal/agents/`, `controller/internal/fakeagent/`): `agents.Manager` needs `UpdateRates`, and `fakeagent` needs to answer the command, or the calibration stays off on a real controller (the orchestrator logs `throughput calibration is off: the agent manager cannot send UpdateRates`). The manager method is the same as `Start`:
+
+  ```go
+  // UpdateRates sends an update rates command to agent id and waits for its result.
+  func (m *Manager) UpdateRates(ctx context.Context, id string, cmd *agentpb.UpdateRatesCommand) (*agentpb.UpdateRatesResult, error) {
+  	res, err := m.command(ctx, id, &agentpb.SessionResponse{Body: &agentpb.SessionResponse_UpdateRates{UpdateRates: cmd}}, false)
+  	if err != nil {
+  		return nil, err
+  	}
+  	return res.GetUpdateRates(), nil
+  }
+  ```
+
+  The `fakeagent` change is a case in `apply` that accepts `SessionResponse_UpdateRates` in the running state and returns `CommandResult_UpdateRates`. The CTL-24 test then no longer needs its `rateManager` wrapper.
+- [Implementation Plan](../Implementation-Plan.md) and the catalog: the metrics catalog has no mix entry label, so the orchestrator matches a mix entry to the `scenario` label of its scenario. Two mix entries of one scenario split the counters by weight. A `mix_entry` label on the scenario view metrics would make the match exact.
+- `Run.Calibration` is not in the REST API. A report or the web UI that wants the factor history needs a field in the run schema of the OpenAPI document (a contract change).
+- The bytes of sessions that fail or are still open count in `bytes.tx` and `bytes.rx` but not in `sessions.succeeded`, so a high failure ratio biases the bytes per session upward and the rate downward. A per entry bytes per completed session metric in the catalog would remove the bias.
+
 ## [2026-11-09] ingest | ENG-19 capture TCP sessions in the runtime
 
 `fps-capture` now owns the capture cell as `CaptureCell`, with the same behavior as the cell that AGT-05 built in `fps-agent`: one atomic flag and an `RwLock<Option<Capture>>`, so a read costs one atomic load while no capture runs. `fps-runtime` takes the cell in `RuntimeConfig::capture` (with `with_capture` to share one) and returns it from `RuntimeHandle::capture_cell()`. Every worker wraps the opener of each session in a `TapOpener`, which reads the cell once when the session opens and wraps the kernel stream in `Tapped`, so client and server TCP sessions are recorded from the moment `set` runs. We chose the opener over a change in `fps-interp` because the interpreter stays free of capture. The opener asks the socket for its addresses only while a capture runs. The evidence is `engine/fps-runtime/tests/capture.rs`: a capture that starts one second into a three second run holds only sessions that opened later, and each one reassembles into a complete `web_get` session with the independent reader of the `fps-capture` tests. The same test lets tshark parse the ring where it is installed. The [Engine](../Engine.md#capture-of-tcp-sessions) page has the details.
