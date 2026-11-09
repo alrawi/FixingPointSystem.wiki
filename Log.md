@@ -1266,6 +1266,15 @@ The controller now deletes stored capture files after `capture_retention` (defau
 - `controller/internal/wiring/controller.go` changed outside the catalog paths of CTL-32: it passes `Retention` and `Clock` to `captures.New`, keeps the service in the `Controller`, and closes it in `Controller.Close`.
 - `controller/cmd/fps-controller/main.go` gained the flag `-capture-retention`, which follows the pattern of CTL-31.
 
+## [2026-11-09] ingest | IMG-03 Image format conversion
+
+IMG-03 adds `image/convert.sh`, which converts the qcow2 image to raw, VHDX, a fixed VHD aligned to 1 MiB (Azure), and an OVA with a streamOptimized VMDK, an OVF 1.0 descriptor, and a SHA256 manifest. It writes `SHA256SUMS` and runs `qemu-img check` where the format supports it. `image/tests/convert-test.sh` tests it on a tiny qcow2 and runs inside `make test-img`. We updated the [Image](../Image.md) page and `image/README.md`.
+
+### Shared page notes
+
+- `mk/img.mk`: add `image/convert.sh` and `image/tests/convert-test.sh` to `IMG_SHELL_FILES` so that `make lint-img` checks them.
+- Gate 3 (QA-10) can call `image/convert.sh` for its image formats check.
+
 ## [2026-11-09] ingest | OPS-05 release workflow
 
 The workflow `.github/workflows/release.yml` builds the agent (static musl), the controller (CGO off), one archive per module that has a manifest, and the Python sdist and wheel from a tag `v*` or a manual run. It writes `SHA256SUMS` and release notes from `contracts/CHANGELOG.md` and the merged pull request titles since the previous tag. A real tag creates the GitHub release in a separate `publish` job with `contents: write`, and a dry run (the default for manual runs) keeps the files as the workflow artifact `release-<version>`. The [Operations](../Operations.md#release-workflow) page describes it and how the owner attaches the VM image.
