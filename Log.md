@@ -1036,6 +1036,15 @@ The sandbox has no KVM. We ran ShellCheck, `make lint-img test-img`, and the off
 - [Controller](../Controller.md): the metrics endpoints accept `side`, and the controller API is at 0.4.0.
 - Testing: the Go test job fails on the generated code currency test until `api.gen.go` is regenerated on this branch.
 
+## [2026-11-09] ingest | CTL-29 rebuild the agent inventory after a restart
+
+The controller now rebuilds the agent inventory from the PKI state at start. `pki.Authority.ValidIdentities` returns the sorted identities that hold a certificate which the CA issued, which revocation did not end, and whose `NotAfter` is still ahead of the authority clock. `agents.Manager.Seed` adds those identities as enrolled agents without labels, skips identities that the inventory already holds and identities outside the Id pattern, and returns the identities that it added. `wiring.New` calls `c.Agents.Seed(c.PKI.ValidIdentities())` once after it creates the manager, which closes the known gap of CTL-27: an agent with a valid certificate registers again after a restart with `agent_auto_enroll` off. A revoked identity, an identity with only expired certificates, and an identity with only an unused token are not seeded. Operator labels and reservations are still in memory only, so a restart drops them. `TestRestartRebuildsInventoryFromPKIState` covers enrollment, a restart from the same state directory, a revoked and an expired identity, and `TestSeed` and `TestValidIdentities` cover the two methods. The [Controller](../Controller.md#agent_auto_enroll-with-certificates) page describes the behavior.
+
+### Shared page notes
+
+- Edit outside the paths of the package: one three-line call in `controller/internal/wiring/controller.go` (guarded by `c.PKI != nil`), because the manager and the authority meet only there. No setting, flag, contract, or make target changed; `make lint-ctl test-ctl` covers the new tests.
+- [Testing](../Testing.md): the acceptance test lives in `internal/agents` and imports `internal/pki`, so it runs without a TLS listener. A wiring level test that restarts `wiring.New` on one data directory would also be worth adding, and it belongs to a package that CTL-29 does not own.
+
 ## [2026-11-09] plan | Batch 14 merged
 
 The coordinator merged CTL-11 in PR #256, CTL-26 in PR #255, CTL-27 in PR #257, CON-12 in PR #254, and AGT-05 in PR #259, with the owner's approval of CON-12 and of the HTTPS enrollment endpoint for mutual TLS. The regen workflow gained a package input in PR #253, which regenerated the REST API types for CON-12. Since CTL-27 the controller requires mutual TLS on agent gRPC, so the image of IMG-02 sets the explicit `insecure_plain_grpc` flag until AGT-08 gives the agent mutual TLS. IMG-02 waits for its boot tests on the owner host.
