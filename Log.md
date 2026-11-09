@@ -1318,6 +1318,17 @@ We applied the shared page notes to [Controller](../Controller.md), [Contracts](
 
 None.
 
+## [2026-11-09] ingest | CAP-01 Capture session extraction
+
+CAP-01 adds the `capture/` Python package and the command `python3 -m capture sessions --pcap FILE [--out FILE]`. It reads pcap and pcapng with the standard library, decodes Ethernet, IPv4, IPv6, TCP, and UDP, reassembles each TCP direction (retransmissions, overlaps, out of order buffering, holes), detects handshakes and closes, handles sessions without a handshake, groups UDP flows by 5-tuple with an idle timeout, and writes session JSON that `capture/sessions.schema.json` describes. 44 tests with synthetic captures cover the acceptance items. We created the [Capture](Capture) page, which documents the rules and the JSON fields that CAP-02 to CAP-04 read.
+
+### Shared page notes
+
+- `docs/wiki/_Sidebar.md`: add `[Capture](Capture)` next to the other workstream component pages.
+- `docs/wiki/Home.md` and `docs/wiki/Implementation-Plan.md`: link the new Capture page where the CAP workstream appears.
+- `docs/wiki/Testing.md`: the table row `test-capture` belongs to the engine capture. Add a row for `lint-cap test-cap` (ruff, mypy strict, pytest, no root, no external tools) and the workflow `cap` once it exists.
+- CI: no workflow covers `capture/`. A job `cap` on `ubuntu-24.04` with `actions/checkout@v4`, `actions/setup-python@v5` (3.12), `python -m pip install -r capture/requirements-dev.txt`, and `make lint-cap test-cap PYTHON=python`, triggered by changes to `capture/**`, `mk/cap.mk`, `Makefile`, and `.github/**`, covers it. `.github/workflows/ci.yml` is a shared file, so the coordinator adds the job or a new `cap.yml`.
+
 ## [2026-11-09] ingest | AGT-10 shared capture cell and pinned enrollment check in the agent
 
 Three changes in `engine/fps-agent`. First, `fps_agent::control::CaptureCell` is now `pub use fps_capture::CaptureCell`, and `Prepared::start_with` puts the cell into `RuntimeConfig::capture` next to the UDP hooks, so one `StartCapture` records TCP and UDP sessions. A process with clients and servers gives its server runtime an empty cell, so a connection is recorded once, as the UDP workers already did. `tests/run_control.rs` reads the capture file of the HTTP (TCP) and DNS (UDP) plan with its own pcapng reader and finds TCP packets on the HTTP port and UDP packets in it.
