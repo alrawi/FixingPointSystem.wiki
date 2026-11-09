@@ -1676,6 +1676,15 @@ TRN-05 found that rustls cannot produce a browser ClientHello: all four profiles
 
 None.
 
+## [2026-11-10] ingest | ENG-21 extension seams found by AGT-11
+
+`fps-runtime` now closes the three seams that AGT-11 found. `fps_runtime::close_reason` is public, so a runner outside the crate maps a session outcome to a `CloseReason` with the same function as the worker. `SessionKey` has a `transport` field (`fps_runtime::Transport`, a re-export of `fps_wasm::Transport`), and `SessionExtensions::open` passes it to the extension, so a UDP session's extension sees `udp`; the worker sets `Transport::Tcp`. `ExtensionSet::load_module_bytes(&manifest, bytes, limits)` compiles bytes that the caller holds and checks the catalog against the manifest, and `load_module_dir` calls it, so existing callers are unchanged. The tests show that a test extension which refuses `udp` fails a UDP session and serves a TCP session, and that the compiled component is the passed bytes and not the file on disk. We updated the section on extensions in [Engine](Engine). The evidence is `docs/handoff/ENG-21.md`.
+
+## Shared page notes
+
+- Follow up for a later AGT package (`engine/fps-agent`, not edited here because AGT-13 edits it). In `udp.rs`, delete the private `close_reason` and call `fps_runtime::close_reason`. In the `SessionKey { .. }` literal of the UDP loop, add `transport: fps_runtime::Transport::Udp`. In `modules.rs`, read `extension.wasm` once, digest those bytes with the rest of the module tree, and call `ExtensionSet::load_module_bytes(manifest, &bytes, WasmLimits::default())` with the same bytes, instead of `load_module_dir`. A module without the file still loads no extension.
+- Any other `SessionKey { .. }` literal outside `fps-runtime` fails to compile until it sets `transport`. In this repository only the UDP loop of `fps-agent` builds one.
+
 ## [2026-11-10] ingest | CTL-37 List configurations and controller version
 
 `GET /v1/configs` (`listConfigs`) no longer answers 501. `store.Handler` serves it from the new `Repository.List`, newest first, with `page_size` (1 to 500, default 50) and an opaque `page_token`, in the design of `listRuns`: the order is a creation sequence, and the token names the last sequence of the page, so a configuration stored between two requests never shifts or repeats an item. The sequence is a new column `seq` (`INTEGER PRIMARY KEY AUTOINCREMENT`, schema version 2), which a migration fills from the old rows in creation order, so tokens survive a restart and `VACUUM`. `GET /v1/capabilities` reports `controller_version` from the version stamp of CTL-33 (`buildVersion()` in `cmd/fps-controller`), passed through `api.WithControllerVersion` and `wiring.Options.Version`. `fps config list` asks the controller and uses its history file only when the first request answers 501. The contract tests validate every `listConfigs` response against the OpenAPI document, and the controller and CLI end to end tests cover the listing and the version. We described the changes in [Controller](Controller) and [CLI](CLI).
