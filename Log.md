@@ -1385,6 +1385,20 @@ The OpenAPI document moves to 0.5.0. `installModule` names the optional headers 
 - Contract: `GET /v1/capabilities` does not report the controller version, because `Capabilities` has no field for it and `api_version` is the REST contract version. A CON package could add an optional `controller_version`, and the api package would take the value through an option.
 - Testing: `TestVersionStamp` runs `go build` and is skipped with `-short`.
 
+## [2026-11-09] ingest | MOD-08 IMAP module
+
+MOD-08 adds the `imap` module under `modules/imap`. Its native crate `fps-module-imap` implements fourteen template functions. The client counts its tags up from `A001` with `imap.next`, and the server copies the tag out of the command line in `last` with `imap.tagged`, so the tagged responses match the commands. `imap.fetch` parses a `FETCH` command and renders the requested items, with the body items as literals `{n}` that carry MIME messages from the content module. The same crate renders `SELECT` and `EXAMINE` data, `SEARCH` and `STORE` responses, and `EXPUNGE` numbers, and `imap.literal_marker` and `imap.literal_size` handle the literals that the client sends. Five scenarios cover a message list with header literals (`mailbox_sync`), whole messages from a read-only mailbox (`fetch_messages`), `SEARCH`, `STORE`, and `EXPUNGE` (`search_store`), a literal password and an `APPEND` literal with continuation requests (`login_append`), and `IDLE` with a pushed `EXISTS` (`idle_push`). We updated the [Modules](../Modules.md) page and `modules/imap/README.md`.
+
+nDPI 4.2 classifies any flow with an `AUTHENTICATE` command as IMAPS, so the module has no `AUTHENTICATE PLAIN` scenario and the acceptance (at least 99% IMAP) holds. A port of the nDPI dissector to Python classifies all 40 sessions of the committed capture as IMAP at the fifth payload packet. The real ratio comes from the realism job in CI. The module has no STARTTLS scenario, and ENG-20 adds the engine action that it needs.
+
+### Shared page notes
+
+- `engine/fps-agent/src/modules.rs`: `NativeFunctions` dispatches only `http1` and `dns`, and the MOD-07 note about `smtp` and `content` still holds. A plan with an imap scenario fails every call until the agent also dispatches `fps_module_imap::Imap` and `fps_module_content::Content`, and `engine/fps-agent/Cargo.toml` lists both crates. AGT-13 adds the registry, so MOD-08 did not edit the agent.
+- Testing: a mail module that has a Zeek analyzer can reuse `modules/smtp/fixtures/zeek_check.py`. We could not confirm that the Zeek release of the realism job logs IMAP messages, so this module has no log check and relies on the parser error check of the realism runner and on tshark.
+- Realism: `realism/labels.py` has no default label names for `smtp` or `imap` (`DEFAULT_CLASSIFIER_NAMES` lists `http1` and `dns`). The module labels name the classifier names in `expected.yaml`, so nothing needs to change. A later nDPI that stops setting IMAPS on `AUTHENTICATE`, or a label that accepts `IMAPS`, would let a scenario with `AUTHENTICATE PLAIN` join.
+- `mk/mod-imap.mk` and `.github/workflows/mod-imap.yml` are new files in the style of the smtp module. The workflow runs on `ubuntu-24.04`, a GitHub hosted runner, and never on a self hosted one. The `realism` workflow already selects the module, because it ships `fixtures/capture.sh` and `fixtures/expected.yaml`.
+- `Cargo.lock` gained the entry of `fps-module-imap`, as for the other modules.
+
 ## [2026-11-09] plan | Batch 18 merged
 
 The coordinator merged CTL-33 in PR #302, CTL-34 in PR #304, MOD-07 in PR #308, AGT-10 in PR #307, CON-14 in PR #303 (after the coordinator applied the regenerated Go API code), CAP-01 in PR #305, and CLI-02 in PR #306. The coordinator added the workflows `cap` and `cli-go`; the first `cli-go` run caught a lint finding and the first real run of the CLI end to end test, which the worker fixed.
@@ -1417,3 +1431,34 @@ The agent verifies the signature of every plan module against a trust store befo
 - Testing: `tests/signing.rs` of `fps-agent` is a component test that needs no root and no network.
 - Implementation Plan: AGT-04 of phase 2 is done once merged.
 - Paths outside the catalog entry: `Cargo.lock` gains `ring` in the dependency list of `fps-agent`. The package was in the lock already (rustls).
+
+## [2026-11-09] ingest | ENG-20 Upgrade a running flow to TLS
+
+ENG-20 adds the flow action `tls_upgrade`, which wraps the transport of a running session in TLS in place, so STARTTLS (SMTP, IMAP, POP3, FTP, LDAP) is expressible. `fps-flow` compiles it to `Op::UpgradeTls` with a profile name, an optional role (the default is the role of the side), and an optional server name. `fps-interp` calls a `TlsUpgrader` seam, which the runner sets with `Session::set_tls_upgrader`, over a swappable transport. A program without the action runs over its stream unchanged. `fps-runtime` adds `TlsProfiles`, a registry of named `TlsConnector` and `TlsAcceptor` values of the TRN-04 module, and `RuntimeConfig::tls` hands it to every session. The capture tap of ENG-19 stays below the TLS layer, so a capture holds the encrypted records, and the `NssKeyLog` that the profiles share receives the secrets, so the capture decrypts. A failed handshake is `tls_failure`, and a missing profile, a missing upgrader, bytes buffered before the handshake, or a UDP flow is `internal`.
+
+The loopback test `engine/fps-runtime/tests/tls_upgrade.rs` runs an inline SMTP scenario (greeting, EHLO, STARTTLS, `220`, handshake, EHLO, `MAIL FROM`, QUIT) between two runtimes with a capture. It checks that the first half is plaintext on the wire, that the mail transaction appears nowhere on the wire, and that the exported key log decrypts the second half of both directions with a decrypter built on `ring` that is independent of the TLS module. A key log with flipped digits decrypts nothing. We described the action, the seam, and the tests in [Engine](../Engine.md#tls-upgrade-of-a-running-session).
+
+### Shared page notes
+
+- Contract change needed (a CON package, because `contracts/` is out of the paths of ENG-20): the scenario schema allows no other action keyword, so `tls_upgrade` fails the schema and the Python validator. The engine side parses it already. Add to `$defs/action/properties` of `contracts/schemas/scenario.schema.json`:
+
+  ```json
+  "tls_upgrade": {
+    "description": "TCP flows only. Upgrades the transport of the running session to TLS in place, as STARTTLS does. The client role starts the handshake and the server role accepts it. Every later action of the side runs over TLS.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["profile"],
+    "properties": {
+      "profile": { "description": "Name of a TLS profile of the run.", "type": "string", "minLength": 1 },
+      "role": { "description": "The part in the handshake. Defaults to client on the client side and server on the server side.", "enum": ["client", "server"] },
+      "server_name": { "description": "Name that a client handshake verifies and sends as SNI. The engine chooses when it is missing.", "type": "string", "minLength": 1 }
+    }
+  }
+  ```
+
+  In the action table of `contracts/README.md`, next to `spawn`: "`tls_upgrade` | Wrap the transport of the running session in TLS in place. The side's role starts or accepts the handshake, and every later action runs over TLS. TCP flows only." In the semantic rules of `tools/contracts/validate.py` and in `check_action` of `fps-flow`, a `tls_upgrade` in a UDP flow is an error (a new `LoadError` kind, for example `TlsUpgradeOnUdp`, with the same code in both). `fps-flow` accepts the action in every mode today, and the runtime fails a UDP session at the action with reason `internal`. Add a changelog line to `contracts/CHANGELOG.md`.
+- Plan: a follow up for MOD-07 (or a later MOD package) can add the scenario `starttls_submission` to `modules/smtp` once the contract change merges. The test scenario of ENG-20 is a template for it, with the greeting, EHLO, STARTTLS, `220`, `tls_upgrade`, EHLO, and the mail transaction. The IMAP, POP3, FTP, and LDAP modules can use the action as well.
+- `engine/fps-agent`: the agent does not build `TlsProfiles` yet, so a plan whose scenario holds `tls_upgrade` fails every session with `internal` until an agent package creates the profiles of the run (a `RunAuthority`, one connector and one acceptor per profile name, and an `NssKeyLog` that the capture download can ship) and sets `RuntimeConfig::tls`. The plan or the test configuration needs a place to name the profiles, which is a contract question for that package.
+- Metrics: the runtime does not record the `tls.*` metrics of the handshake yet. `TlsSession::report()` has the values, and the interpreter would have to return it.
+- [Testing](../Testing.md): the `test-eng` row names the crates under `engine/`, and `fps-runtime` now runs `tests/tls_upgrade.rs`, which needs no external tool.
+- The root `Cargo.lock` gained `fps-module-tls` and `ring` in the dependency list of `fps-runtime`, both already locked. `ring` is a dev dependency of the new test.
