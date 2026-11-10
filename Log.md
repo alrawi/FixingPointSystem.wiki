@@ -1803,3 +1803,13 @@ We added the native crate `fps-module-http2` under `modules/http2/native/`. It h
 - Cargo.lock: the file gains only the entry of `fps-module-http2`, because every dependency, `h2`, `http`, `bytes`, `tokio`, `rand_pcg`, `serde_norway`, `fps-interp`, and `fps-io`, is in the lock already.
 - MOD-06 (manifest and scenarios): `cargo run -p fps-module-http2 --example print_catalog` prints the `functions:` list that the manifest must hold, and `tests/catalog.rs` compares `modules/http2/manifest.yaml` with the native catalog as soon as the file exists. A scenario reads a frame with two `expect` actions and keeps the payload in `last`, because `set` renders to lossy text. `tests/data/h2c_flow.yaml` shows the idiom.
 - [Testing](Testing): the realism job needs HTTP/2 detection by nDPI and tshark on a cleartext (h2c prior knowledge) capture, which MOD-06 must confirm, because browsers and most servers use h2 over TLS only.
+
+## [2026-11-10] plan | Batch 22 merged
+
+The coordinator merged CON-18 in PR #352, RLM-06 in PR #353, ENG-23 in PR #354, UI-03 in PR #355, CAP-02 in PR #358, MOD-05 in PR #356, and AGT-14 in PR #357. AGT-14 derives the run's TLS authority from the run seed so that client and server agents trust each other without an exchange; the key protects nothing, which is acceptable only because these certificates serve test traffic, and the TLS module documents it.
+
+We applied the shared page notes to [Engine](../Engine.md), [Modules](../Modules.md), [Controller](../Controller.md), [Contracts](../Contracts.md), and [Home](../Home.md), and the `cap` workflow gains the `replay` job of CAP-02, which replays generated scenarios with the real agent in the namespace harness. The catalog gains ENG-24 (per session TLS connectors, TLS inside instance flows, and tls metrics), MOD-21 (parser errors on live http1 captures, seen twice in CI), and CON-19 (contract gaps from CAP-02 and RLM-06, which needs owner approval). AGT-16 now also registers http2 and lifts the one flow refusal per ENG-23, and MOD-06 carries the http2 manifest catalog and the fuzz job.
+
+### Shared page notes
+
+None.
