@@ -2868,6 +2868,22 @@ After this change the session gate of `image/tests/vm-run.sh` (IMG-07) finds a `
 - [Agent](../Agent.md): the agent can still heartbeat while it waits for the response headers, as the IMG-07 note says. This is the agent's own change and not part of CTL-40.
 - [Image](../Image.md): after the merge, the text of "The agent session gate" can say that the controller sends the headers at once (CTL-40) and that the gate now only guards against a regression. IMG-07 owns that page.
 
+## [2026-11-10] ingest | RLM-14 Message counts in the decrypted view
+
+The realism runner has a ninth check, `messages`, and the report format is 0.11.0. The labels file gained an optional `messages` section: a list of rules, each with a `protocol` (`http1`, `http2`, `smtp`, or `imap`), the match fields of a session rule, and `expect` with the counts that every selected session must show. `requests` and `responses` are for HTTP, `messages` (RFC 5322 messages), `commands` by name, and `replies` by SMTP code or IMAP status are for SMTP and IMAP, and a count is a number or a range with `min` and `max`. tshark reads the counts from the capture, or from the decrypted view when `python3 -m realism decrypted` runs the check, one run for each protocol. A session outside its range fails with a named reason such as `missing smtp message: found 0, expected 1`, and so does a rule that matches no TCP session and a missing tshark. `decrypted` prints the first five reasons under `messages:`.
+
+This brings back what MOD-22 dropped with the module copies of `decrypted_check.py`: the request and response counts of http1 and http2 inside TLS, the SMTP command and reply sequence with its message, and the IMAP command sequence with its `BODY[]` literals. The four example labels in `realism/examples/decrypted/` carry the literal counts of the committed fixtures: http1 one request and response on the ports 8443 and 8445 and four on 8444 and 8446 (200 of each in 80 sessions), http2 seven on 8443 and two on 8444 (180 of each in 40 sessions), smtp per session two EHLO, one AUTH, MAIL, DATA, and QUIT, two RCPT, six replies 250, one each of 220, 235, 354, and 221, and one message, and imap per session one CAPABILITY, LOGIN, SELECT, and LOGOUT, three FETCH, seven replies OK, and two messages (the 16 literals in 8 sessions). `tests/test_messages.py` runs them with the real tshark 4.2.2 on the committed fixtures, which pass, and on the same views with one session cut in half, which fail with `missing` reasons, and it needs no nDPI.
+
+Not brought back, because they are not message counts and stay with the modules: the Zeek `conn.log` check of the imap view and the Zeek message check of the smtp view (`modules/smtp/fixtures/zeek_check.py`).
+
+Findings: the labels file stays at `version: 1`, because every section is optional and the new one changes no other, as for the sections of RLM-04 to RLM-09. The count of a message is the occurrence of the tshark field `imf.from`, which RFC 5322 requires, and not `imf.message_id`, which the old script used. An HTTP/2 interim response (1xx) would count as a response. The sandbox has nDPI 4.2.0, so the http2 view fails the conformance check here (no HTTP/2 in nDPI before 4.14), while its `messages` check passes; CI has 4.14.
+
+### Shared page notes
+
+- [Testing](Testing): the realism row says that generated traffic passes "the eight realism checks", and the runner has nine now. The optional tests of the realism runner list gained `realism/tests/test_messages.py`, which needs tshark and no other tool.
+- Consumers that pin the report format 0.10.0 need the bump to 0.11.0 (the `messages` entry, `metrics` empty). `contracts/` has no schema for the entry, and CON-23 is independent of this package, so the catalog still has no metric for message counts (`TODO` in `realism/messages.py`, like the parser error and encryption checks).
+- [Home](Home) and [Implementation Plan](Implementation-Plan): none. [Realism](Realism) is updated.
+
 ## [2026-11-10] ingest | ENG-26 Datagram flows in instances and shared data ports
 
 The instance runner of `fps-runtime` now opens UDP flows, and two concurrent instances that draw the same data port both succeed. The runtime tests run `call_pcmu` of the sip_rtp module, a SIP dialog with a spawned RTP flow, through a client runtime and a server runtime over loopback: four calls in one second, eight succeeded sessions on each side, 20 RTP packets of 172 bytes each way per call in the capture, and one 5-tuple per flow. A second test makes six calls draw the same RTP port, and all of them succeed.
@@ -2884,3 +2900,15 @@ The limit of the match is a shared source host. Two concurrent instances whose c
 - `Cargo.lock`: `fps-runtime` gets the dev-dependency `fps-module-sip-rtp`, one line in the lock file, and no new third party package.
 - `RuntimeError::ListenDatagram` is a new variant of a public enum. Nothing outside the crate matches on `RuntimeError`.
 - Testing page: `tests/datagrams.rs` binds loopback addresses of its own (`127.80.0.0/16` to `127.85.0.0/16`) and needs no namespace or root.
+
+## [2026-11-10] ingest | ENG-27 Dropped counts of a capture
+
+`fps-capture` counted two different events in `sessions_dropped_queue`: a session that ended while the writer queue was full (`TrySendError::Full`), and a session that ended after the writer had gone, which is every session still open when `Capture::stop` ran (`TrySendError::Disconnected`). AGT-18 showed that the second one made `run_control` flaky.
+
+`CaptureStats` now has `sessions_dropped_overflow` for the first and `sessions_cut_at_stop` for the second. `sessions_dropped_queue` stays, as the sum of the two, because `engine/fps-agent` adds it to `sessions_dropped_oversize` for `StopCaptureResult.dropped` and that crate is outside this package. The writer also counts the sessions that were queued behind the stop job in `sessions_cut_at_stop`, where it dropped them uncounted before. A session that is queued in the instant between that drain and the end of the writer thread is still not counted. `Capture::stop` returns its counters before open sessions end, so a caller reads `Capture::stats` after them to see `sessions_cut_at_stop`.
+
+Tests with literal values: a queue of 2 that nobody reads gives 3 overflow drops of 5 sessions and none cut (unit test), 3 sessions open at the stop give 3 cut and no overflow with the 2 earlier sessions written (component test), and the existing 500 session burst asserts that every session is written or an overflow drop.
+
+### Shared page notes
+
+- Contract follow-up (needs a CON package and the owner): `StopCaptureResult.dropped` (`contracts/proto/fps/agent/v1/agent.proto`, "the number of packets that the capture missed") and `dropped` of `CaptureFile` (OpenAPI) still carry overflow plus oversize plus cut at the stop, and they count sessions, not packets. To expose the split, a contract change would add fields, for example `dropped_overflow` and `cut_at_stop`, or narrow `dropped` to loss of the writer, and a follow-up in `engine/fps-agent/src/control.rs` would then read `sessions_dropped_overflow + sessions_dropped_oversize` and `sessions_cut_at_stop` apart. Until then the agent could stop a capture at rest, as `run_control` does since AGT-18.
