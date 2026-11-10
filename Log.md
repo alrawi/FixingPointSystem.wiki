@@ -1720,3 +1720,13 @@ We added the `session_structure` check to the realism report. The runner reads t
 - [Testing](Testing): `test-rlm` now also runs `realism/tests/test_structure.py`, which needs no external tool and no workflow change. The check needs PyYAML to read scenario files, which `realism/requirements-dev.txt` already lists. A job that runs the check outside the test environment installs `fps-realism[yaml]`.
 - Contracts: the specification and the examples both have a scenario named `web_browse`, one with a `lookup` and a `page` flow and one with a single `browse` flow. A contract change could rename the second one, so the name means one scenario.
 - Module realism job: `realism/ci/module-realism.sh` could pass `--scenario` for each scenario that a module fixture records, once the fixture scripts record one scenario per capture. No workflow change is needed for this package.
+
+## [2026-11-10] ingest | CON-18 The transport keyword
+
+We decided the flow keyword `transport` of the scenario contract and moved the contract to v0.5. The keyword is now sugar for a leading `tls_upgrade` on each side, the client role on the client side with `server_name` and the server role on the server side, and the validator and `Scenario::load` both accept it. It applies only to TCP flows, and a UDP flow reports the existing `TlsUpgradeOnUdp` verdict. We chose this over removing the keyword because the engine already built `Op::UpgradeTls`, so the sugar costs one op per side. The change to `engine/fps-flow` is minimal and sits in this package because the two validators must agree. The evidence is `contracts/changes/CON-18.md`, `tools/contracts/test_contracts.py`, and the shared fixtures `transport_tcp.yaml` and `transport_udp.yaml`, which run in the Rust test and in `test_fixtures.py`. We described the rule in [Contracts](Contracts#the-transport-keyword).
+
+### Shared page notes
+
+- [Engine](Engine): line 46 says that `Scenario::load` still rejects transport modules. It desugars `transport` now, and the TLS upgrade section can name the keyword.
+- [Modules](Modules) and `modules/http1/README.md`: both say that the loader rejects `transport: {module: tls}`. The MOD-04 scenarios keep `tls_upgrade`, because their sides use different profiles, so only the wording changes.
+- Contracts: `contracts/changes/README.md` says the coordinator folds entries into `CHANGELOG.md`. CON-18 also added its own section to `contracts/CHANGELOG.md`, as the package deliverable asked, so the coordinator need not fold it again.
