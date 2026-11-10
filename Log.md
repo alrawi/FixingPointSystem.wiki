@@ -1939,3 +1939,13 @@ nDPI 4.2.0 labels the smtp STARTTLS sessions `SMTP` (it settles at the greeting 
 - [Realism](Realism) and RLM: the labels file already supports `tls_profile` and the `tls` section, so the fixtures needed no change of the runner. The check that Zeek or nDPI sees the messages inside TLS has no home in the runner. Both `decrypted_check.py` scripts are copies of one another except for the protocol. A shared RLM check, for example `python3 -m realism decrypted --pcap ... --view-port ... --protocol smtp|imap`, would replace the two copies and the one of MOD-04.
 - [Testing](Testing): `tests/fixture.rs` of both modules honors `FPS_REQUIRE_CAPTURE_TOOLS=1`, as the tests of the TLS module do, and skips itself when `python3`, `tshark`, or `ndpiReader` is missing.
 - [Modules](Modules): the rows and the sections of `smtp` and `imap` were updated in this package, which is the workstream component page.
+
+## [2026-11-10] plan | Batch 23 merged
+
+The coordinator merged CAP-03 in PR #365, UI-04 in PR #368, ENG-24 in PR #366, AGT-12 in PR #369, MOD-20 in PR #370, MOD-21 in PR #367, RLM-07 in PR #363, and CON-19 in PR #364. Several CI jobs hung for one to two hours in the step that installs nDPI, tshark, and Zeek (an apt mirror problem), so the coordinator merged where the jobs that test each change had passed and only unrelated module installs were pending, and said so in each review. MOD-06 (PR #371) stays open: the realism job installs nDPI 4.2.0, which has no HTTP/2 protocol, so RLM-12 brings a current nDPI first.
+
+With AGT-12 a capture starts, stops, and downloads through the REST API against the real agent over mutual TLS, and AGT-14's TLS key block lands in the file when export_tls_keys is set. We applied the shared page notes to [Controller](../Controller.md) and [Home](../Home.md), and the mod-smtp and mod-imap workflows run the decrypted STARTTLS checks of MOD-20. The catalog gains RLM-12 (current nDPI, install timeout, shared decrypted view), TRN-15 (TLS plaintext backpressure, mail and h2 profiles), ENG-25 (int_bytes and now), CTL-38 (distributions in the compiler, scenario counts in the report), and CON-20 (stream events, metric source label, provenance fields, which needs owner approval). AGT-16 now also switches the agent to per session connectors and offers the TRN-15 profiles.
+
+### Shared page notes
+
+None.
