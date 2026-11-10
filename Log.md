@@ -2811,6 +2811,14 @@ Finding, the window scale 10 of the harness fixtures: a new network namespace co
 - [Testing](Testing): none. [Home](Home) and [Implementation Plan](Implementation-Plan): none. [Transport](Transport) is updated (section "Scoring with the transport check").
 - [Realism](Realism): the statement of RLM-09 that the namespaces allow a larger receive buffer than the profile holds is right, but the cause is the inherited `tcp_rmem`, not `net.core.rmem_max`. A sentence there can say so.
 
+## [2026-11-10] ingest | AGT-19 SMB2 in the agent
+
+The agent registry now holds `smb2` (MOD-12 and MOD-13). `fps_module_smb2::Smb2` is a unit value without state, so the registry line is `stateless!(fps_module_smb2, Smb2),` and `engine/fps-agent/Cargo.toml` depends on `modules/smb2/native`. The unit test `the_registry_covers_every_first_party_module` lists `smb2`, and `registered_with_manifest` finds `modules/smb2/manifest.yaml`, so the manifest tests and the resolution test of every function cover the module. `controller_e2e.sh` installs the module tree (with its fixtures) and runs `smb2/download` and `smb2/upload` under the real controller, one run each. Each run must pass its verdict and count succeeded sessions of the application `smb2`. The runs use the server ports 18687 and 18688, because the script runs without root and a bind to port 445 needs a privilege, and nDPI classifies SMB only on 445, but the script checks sessions and not the classification. The evidence is `docs/handoff/AGT-19.md`.
+
+### Shared page notes
+
+- [Testing](Testing): `make test-agt-controller` now also needs the `smb2` module tree and two more runs of three seconds each. It needs Go, so the check runs in CI.
+
 ## [2026-11-10] plan | Batch 26 merged
 
 The coordinator merged:
@@ -2867,6 +2875,18 @@ After this change the session gate of `image/tests/vm-run.sh` (IMG-07) finds a `
 - [Controller](../Controller.md): the section "First response frame of a session" under "Agent manager" is in this pull request, and the CTL-40 work package owns it. Nothing else changes.
 - [Agent](../Agent.md): the agent can still heartbeat while it waits for the response headers, as the IMG-07 note says. This is the agent's own change and not part of CTL-40.
 - [Image](../Image.md): after the merge, the text of "The agent session gate" can say that the controller sends the headers at once (CTL-40) and that the gate now only guards against a regression. IMG-07 owns that page.
+
+## [2026-11-10] ingest | UI-08 Scenario table, criterion filters, and realism results in the report views
+
+The report view shows the scenario table of `RunReport.scenarios`, with the counts and the failed ratio of each application and scenario. The comparison view puts the scenarios of two runs side by side, pairs them by application and scenario name, and ends each row with the change of the failed ratio. Criteria now pair by metric, operator, value, and `where`, so two criteria that differ only in their label filter are two rows in both views, and the label of a criterion ends in `where application=dns`. Realism results pair by `metric` and `labels` and by property when a result has no metric, and both views show a Labels column. A report without `scenarios` (a controller older than 0.9.0) shows a sentence in place of the table.
+
+The mock serves `scenarios` (the counts of an application divide among its scenarios by weight, so the rows add up to the run summary), `where` on criteria (evaluated over the scenarios of one application for the filter `application`), and `metric` and `labels` on the realism results. `mock/runs.test.ts` validates the new fields against the OpenAPI document with Ajv. Component tests with literal values cover a report with scenarios, two criteria that differ only in `where`, a comparison of those, and a scenario that only one run has. axe scans all of them. No dependency was added. We described the change in [Web UI](Web-UI).
+
+### Shared page notes
+
+- Testing: no change. The new cases run inside `make test-ui` (`ui/src/pages/Reports.test.tsx`, `ui/src/reports/compare.test.ts`, `ui/mock/runs.test.ts`).
+- Contracts: no change. The REST 0.10.0 fields were enough.
+- Implementation Plan: UI-08 is done once merged. UI-09 (reservations in the agents view) is untouched.
 
 ## [2026-11-10] ingest | RLM-14 Message counts in the decrypted view
 
