@@ -2201,3 +2201,42 @@ The realism CI now builds nDPI 4.14 and the runner has one decrypted view comman
 - `realism/ci/install-tools.sh` and the apt hang (branch `ci/apt-hang`): this package left the two `apt-get` lines of the script alone. `build-ndpi.sh` has one `apt-get install` line of its own for the build dependencies (`build-essential git autoconf automake libtool pkg-config gettext flex bison libpcap-dev libjson-c-dev`), which the helper `tools/ci/apt-install.sh` should wrap as well. Once both branches have merged, `libndpi-bin` can leave the install line of `install-tools.sh`, because `/usr/local/bin/ndpiReader` shadows it, and the line `ndpiReader -h | head -1 || true` that follows the apt lines prints the Ubuntu reader before the pinned one is built.
 - [Testing](Testing): the optional tests of the realism runner that need nDPI 4.14 skip on a machine with an older ndpiReader (`realism/tests/test_ndpi_http2.py` and `realism/tests/test_decrypted_fixtures.py`), and `test_ndpi_http2.py` fails instead of skipping on a runner of GitHub Actions that has one, so the pin cannot lapse unseen. Until `modules/http2/fixtures/http2.pcapng` is on `main`, the runner fetches it with `git fetch --depth 1 origin wp/MOD-06` (`FPS_H2_FIXTURE_REF` names another ref), and that fetch is not needed after MOD-06 merges.
 - [Home](Home) and [Implementation Plan](Implementation-Plan): none.
+
+## [2026-11-10] plan | Batch 24 merged
+
+The coordinator merged:
+- TRN-15 in PR #382 and ENG-25 in PR #383.
+- UI-05 in PR #379 and CAP-04 in PR #381.
+- RLM-12 in PR #384, AGT-16 in PR #385, and MOD-11 in PR #386.
+- CON-20 in PR #380, which the owner approved on 2026-11-10. On its branch the coordinator also:
+  - refreshed the embedded catalog and module manifest copies;
+  - set APIVersion to 0.8.0;
+  - updated the fps-stats label tables and the contract test;
+  - regenerated the UI types and the Python SDK. The Go regen produced no change.
+- MOD-06 in PR #371, after merging main into its branch. nDPI 4.14 labels every cleartext HTTP/2 session, and all its checks passed, the image boot included.
+
+Before the batch, RLM-12 stopped depending on MOD-06, which removed a dependency cycle (PR #378). The apt hang also left RLM-12's scope.
+
+The CI hang of 10 November had a single cause:
+- On runner image 20261101.360, `apt-get update` stalled after the InRelease files, in 14 jobs across realism, agt, trn, rlm, mod-http1 and mod-smtp.
+- Each stall lasted until GitHub's 6-hour limit cancelled the job, because no job set `timeout-minutes`.
+- The owner's agent fixes it on branch `ci/apt-hang` with an apt timeout and retry helper and job timeouts.
+
+We applied the shared page notes:
+- The module workflows mod-http1, mod-http2, mod-smtp and mod-imap call `python3 -m realism decrypted` instead of the module copies of `decrypted_check.py`.
+- The ssh module gets `mk/mod-ssh.mk` and `.github/workflows/mod-ssh.yml`.
+- [Testing](../Testing.md) describes the realism tools in CI.
+- [Home](../Home.md) has the batch 24 status line.
+
+The catalog gains:
+- AGT-17: ssh in the agent, TLS profiles from the TLS module, and a digested manifest.
+- AGT-18: the run_control capture flake.
+- CON-21: scenario totals, criterion filters and realism results in the REST report. It needs owner approval.
+- CTL-39: the REST report filled in.
+- RLM-13: classifier mix series.
+- CAP-05: provenance fields from the scrub record.
+- MOD-22: the shared decrypted check in the module capture scripts, removing the old copies.
+
+### Shared page notes
+
+None.
