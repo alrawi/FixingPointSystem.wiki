@@ -2904,6 +2904,17 @@ Findings: the labels file stays at `version: 1`, because every section is option
 - Consumers that pin the report format 0.10.0 need the bump to 0.11.0 (the `messages` entry, `metrics` empty). `contracts/` has no schema for the entry, and CON-23 is independent of this package, so the catalog still has no metric for message counts (`TODO` in `realism/messages.py`, like the parser error and encryption checks).
 - [Home](Home) and [Implementation Plan](Implementation-Plan): none. [Realism](Realism) is updated.
 
+## [2026-11-10] ingest | CTL-41 Realism reports attached to a run
+
+`PUT /v1/runs/{id}/realism` (`attachRealismReport`) is served by `report.API` and left the pending operations of the wiring test. It answers 404 for an unknown run, 409 for a run that has not ended, 415 for a content type other than `application/json`, 413 above 4 MiB, 400 for a body that is not one JSON document, and 422 with JSON Pointer findings when the document breaks `realism/schema/realism-report.schema.json` (an embedded byte copy that a test compares with the source), repeats a `metric` and `labels` pair, or holds a value that a 32 bit float cannot show. A valid report replaces the earlier one as a whole, a refused one leaves it, and the answer says `replaced`. `report.MapRealism` turns each metric of each check into a `RealismResult` by the mapping of CON-22 (conformance threshold and application outcome, KS alpha and comparison status, and `check passed` with the outcome of the check for every other metric, which covers the metrics of CON-23 without a change). `GetRunReport` fills `RunReport.realism` from the store, and the HTML report shows the same rows. We updated the [Controller](../Controller.md) page.
+
+### Shared page notes
+
+- [Contracts](../Contracts.md) and [Realism](../Realism.md): delivery is live in the controller, so the runner follow up (RLM-16, `--attach URL --run ID`) can call it. A report scored again with other labels replaces the first.
+- [Web UI](../Web-UI.md): the report views read `realism` from the live controller now. A failing check without a metric (`parser_errors`, `encryption`, and the others until CON-23) still adds no row, so a passing realism table does not mean that every check passed.
+- Coordinator: the controller keeps the reports in memory (`report.MemoryRealism`), as the orchestrator keeps its runs, so a restart drops both. `ReportHandler` in `controller/internal/wiring/server.go` now also requires `AttachRealismReport`, so one handler serves the report and the realism of a run, and `Controller.SetReport` swaps both together. The `cmd/fps-controller` call `ctl.SetReport(report.NewAPI(...))` needs no change.
+- Coordinator: Go does not build in the worker sandbox, so CI was the first build of this package.
+
 ## [2026-11-10] ingest | ENG-26 Datagram flows in instances and shared data ports
 
 The instance runner of `fps-runtime` now opens UDP flows, and two concurrent instances that draw the same data port both succeed. The runtime tests run `call_pcmu` of the sip_rtp module, a SIP dialog with a spawned RTP flow, through a client runtime and a server runtime over loopback: four calls in one second, eight succeeded sessions on each side, 20 RTP packets of 172 bytes each way per call in the capture, and one 5-tuple per flow. A second test makes six calls draw the same RTP port, and all of them succeed.
