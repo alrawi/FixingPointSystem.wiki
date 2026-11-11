@@ -3101,6 +3101,161 @@ Cause. The artifacts of the two failed runs (MOD-12 push, first attempt of CTL-3
 - [Realism](Realism) and `realism/parsers.py` (RLM): `premature_connection_reuse` is a state weird of Zeek like `active_connection_reuse`. If the owner of the realism runner adds it to `ZEEK_STATE_WEIRDS`, the exclusion rule of the suite (`REUSE_WEIRDS` in `gate1_report.py`) can go.
 - [Testing](Testing), [Home](Home), [Implementation Plan](Implementation-Plan): none. [Gates](Gates) is updated.
 
+## [2026-11-10] ingest | MOD-15 HLS video module
+
+MOD-15 added the `hls` module under [`modules/hls`](https://github.com/alrawi/FixingPointSystem/tree/main/modules/hls). The crate `fps-module-hls` has eleven template functions: the master and media playlists (RFC 8216), MPEG-TS segments of the size that the bit rate and the segment duration give, the readers of a player (`playlist_uri`, `playlist_count`, `resolve`, `content_length`), the ladder walk (`rendition`, `next`), and `pace`. The module requires `http1` and takes the HTTP framing from `http1.request` and `http1.response`. The three scenarios are `vod_ladder` (one keepalive connection, port 8090), `vod_segments` (a playlist connection on 8091 that spawns one connection per segment on 8092), and `live_refresh` (port 8093).
+
+Acceptance. The temporal check of the realism runner accepts the segment cadence: the 32 gaps between the segment sessions of `vod_segments` lie between 398.2 and 401.8 ms against a constant 400 ms with a tolerance of 40 ms. The runner compares session starts only, so gaps inside a keepalive connection and bytes need a check of their own, `fixtures/hls_check.py` (the `rtp_check.py` precedent). It reports a mean gap of 400.1 to 400.3 ms in all 7 playbacks and a bit rate within 0.5% of the configured one (375327 against 373333 bit/s for `vod_ladder`, 321440 against 320000 for `live_refresh`). The tests of the check build synthetic captures and need no tshark.
+
+Findings.
+
+- The first tshark run reported "missing TS frames" for the segments, because every segment restarted its continuity counters, and the PAT and the PMT shared one counter. The counters now continue from segment to segment: video and audio take a multiple of 16 packets, so they start at 0 in every segment, and the PAT and the PMT start at the segment number modulo 16. The capture has no parser error.
+- The accept timeout of the runtime is 5 s, so a multi flow scenario with spawns waits for the k-th server spawn of the k-th client spawn. A flow has no arithmetic or condition, so a ladder is stages times segments per stage in the scenario variables.
+- nDPI 4.2.0 classifies 40 of 40 sessions as HTTP. nDPI 4.14 in CI is not confirmed yet. Zeek did not run locally.
+- The agent runs `vod_ladder` and `live_refresh` after the registry entry below. `vod_segments` is a multi flow scenario, which AGT-16 allows for TCP, but this package verified it through the interpreter and `fixture_peer` only, not through the agent.
+
+### Shared page notes
+
+- `mk/mod-hls.mk` (coordinator file), exact content:
+
+```make
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# MOD hls module under modules/hls/. The Rust tests also run in the rust job of
+# ci.yml through cargo test --workspace, and lint-rust covers the crate.
+
+# Scratch files go under the Cargo target directory, which Git ignores.
+MOD_HLS_OUT := $(or $(CARGO_TARGET_DIR),target)/mod-hls
+
+# validate.py treats each directory under --modules as a module, so the target
+# validates the module through a parent directory that holds links to the
+# module and to http1, which it requires.
+LINT_TARGETS += lint-mod-hls
+lint-mod-hls:
+	mkdir -p $(MOD_HLS_OUT)/modules
+	ln -sfn $(CURDIR)/modules/hls $(MOD_HLS_OUT)/modules/hls
+	ln -sfn $(CURDIR)/modules/http1 $(MOD_HLS_OUT)/modules/http1
+	$(PYTHON) tools/contracts/validate.py --modules $(MOD_HLS_OUT)/modules --tests --no-openapi
+
+# The crate tests, the tests of the playback check, then the realism score of
+# the committed fixture and the playback check, which need ndpiReader and
+# tshark.
+TEST_TARGETS += test-mod-hls
+test-mod-hls:
+	$(CARGO) test -p fps-module-hls
+	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s modules/hls/fixtures
+	@if command -v ndpiReader >/dev/null 2>&1 && command -v tshark >/dev/null 2>&1; then \
+	  mkdir -p $(MOD_HLS_OUT); \
+	  echo "$(PYTHON) -m realism score --pcap modules/hls/fixtures/hls.pcapng --labels modules/hls/fixtures/expected.yaml --parsers tshark"; \
+	  $(PYTHON) -m realism score --pcap modules/hls/fixtures/hls.pcapng \
+	    --labels modules/hls/fixtures/expected.yaml --parsers tshark \
+	    --output $(MOD_HLS_OUT)/fixture.report.json; \
+	  echo "modules/hls/fixtures/hls_check.py modules/hls/fixtures/hls.pcapng"; \
+	  $(PYTHON) -I modules/hls/fixtures/hls_check.py modules/hls/fixtures/hls.pcapng; \
+	else \
+	  echo "test-mod-hls skipped the fixture score and the playback check because ndpiReader or tshark is not installed"; \
+	fi
+
+# Records a fresh capture in the QA-01 harness, scores it, and runs the session
+# count check and the playback check. It needs root, so make test leaves it
+# out, and it never overwrites the committed fixture.
+E2E_TARGETS += e2e-mod-hls
+e2e-mod-hls:
+	modules/hls/fixtures/capture.sh $(MOD_HLS_OUT)/capture
+
+.PHONY: lint-mod-hls test-mod-hls e2e-mod-hls
+```
+
+- `.github/workflows/mod-hls.yml` (coordinator file), exact content. It installs tools through `realism/ci/install-tools.sh` only. The workflow scores with tshark only, because Zeek did not run on this capture locally; add `,zeek` to `--parsers` once a CI run shows it clean.
+
+```yaml
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Workflow of the hls module under modules/hls/. The rust job of ci.yml runs the
+# Rust tests. The module job validates the manifest and scenarios, scores the
+# committed fixture with nDPI and tshark, and runs the playback check, which
+# reads the segment cadence inside a connection and the byte share of the
+# rungs. The job runs on a GitHub hosted runner, never on a self hosted one.
+name: mod-hls
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - modules/hls/**
+      - modules/http1/**
+      - engine/fps-flow/**
+      - Cargo.lock
+      - realism/**
+      - tools/contracts/**
+      - contracts/schemas/**
+      - mk/mod-hls.mk
+      - .github/workflows/mod-hls.yml
+  pull_request:
+    paths:
+      - modules/hls/**
+      - modules/http1/**
+      - engine/fps-flow/**
+      - Cargo.lock
+      - realism/**
+      - tools/contracts/**
+      - contracts/schemas/**
+      - mk/mod-hls.mk
+      - .github/workflows/mod-hls.yml
+
+permissions:
+  contents: read
+
+env:
+  GOWORK: "off"
+
+jobs:
+  module:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install nDPI and tshark, which the checks call out of process
+        run: realism/ci/install-tools.sh
+      - run: python -m pip install -r tools/contracts/requirements.txt
+      - run: make lint-mod-hls PYTHON=python
+      - name: Unit tests of the playback check
+        run: PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s modules/hls/fixtures
+      - name: Score the committed fixture
+        run: |
+          python -m realism score --pcap modules/hls/fixtures/hls.pcapng \
+            --labels modules/hls/fixtures/expected.yaml --parsers tshark --output report.json
+          python -c 'import json; r = json.load(open("report.json")); print(json.dumps([c.get("applications", c["check"]) for c in r["checks"]], indent=2))'
+      - name: Check the segment cadence and the byte share of the committed fixture
+        run: python -I modules/hls/fixtures/hls_check.py modules/hls/fixtures/hls.pcapng
+```
+
+- `engine/fps-agent/src/modules.rs` and `engine/fps-agent/Cargo.toml` (AGT follow up): the module has state, so it needs a full registration, like `http2`, after the `Smb2` line, and the dependency `fps-module-hls = { path = "../../modules/hls/native" }` in the dependencies of the agent crate. Add the name `hls` to the list in the registry test of `modules.rs` (the one that lists `"http1", "dns", ...`).
+
+```rust
+    // Hls holds the segment counter and the pace of one flow side, so every
+    // session side gets its own copy, as with Http2.
+    Registration {
+        name: fps_module_hls::MODULE_NAME,
+        catalog: || catalog_of!(fps_module_hls),
+        build: |ctx| {
+            if ctx.given.is_some() {
+                return Err(BuildError::Settings(
+                    "the plan gives settings, but its native functions take none".to_owned(),
+                ));
+            }
+            Ok(Box::new(fps_module_hls::Hls::default()))
+        },
+    },
+```
+
+- `Cargo.lock`: gained the entry of `fps-module-hls` (16 lines), which this package committed, because the workspace glob picks the crate up.
+- [Modules](Modules): updated, a table row and a section. [Home](Home), [Testing](Testing), [Realism](Realism), [Implementation Plan](Implementation-Plan): none.
+- [Realism](Realism), RLM follow up: the arrival check compares session starts only, so a keepalive connection with paced requests has no property. A per request inter arrival property would replace the part of `hls_check.py` that reads cadence, as for `rtp_check.py`.
+
 ## [2026-11-11] plan | Batch 27 merged
 
 The coordinator merged:
@@ -3304,3 +3459,158 @@ The agents view at `/agents` has a column Held by. It shows `operator`, a link `
 - [Web UI](Web-UI): it is the component page of this package and already holds the new section.
 - Contract: `releaseAgent` takes no holder and ends a reservation of a run. A later revision could refuse a release of an agent that a run holds, or the UI could offer it after a confirmation. `reserveAgent` names no stable machine readable reason for a 409, so the view shows the `detail` text and does not branch on it.
 - [Testing](Testing), [Home](Home), and [Implementation Plan](Implementation-Plan): none.
+
+## [2026-11-11] ingest | MOD-17 LDAP module
+
+We added the `ldap` module under `modules/ldap`. Its crate `fps-module-ldap` implements the LDAPv3 messages for bind, search, and unbind as a native extension (decision D10), with a BER codec written in the crate, the search filters of RFC 4515, an LDIF reader, and a server side that answers binds and searches from a fixture directory. The four scenarios are `bind_search`, `failed_bind`, `directory_browse`, and `rootdse_probe`. The evidence is `docs/handoff/MOD-17.md`. `fixtures/ldap.pcapng` holds 24 sessions that `capture.sh` records in the QA-01 harness with a source port of its own per session (MOD-21). nDPI 4.2.0 and nDPI 4.14.0 in CI classify 24 of 24 as `LDAP` (ratio 1.0) and tshark 4.2.2 reports no parser error. We described the module in [Modules](Modules#the-ldap-module) and in `modules/ldap/README.md`.
+
+The library finding: we wrote the BER codec instead of adding a crate. LDAP needs a few definite length forms, integers, booleans, octet strings, and constructed values, and the crate needs a reader that takes one message at a time when the interpreter asks for it. The crate has no dependency besides `fps-flow` and `rand`, so `cargo deny` has nothing new to check.
+
+### Shared page notes
+
+- nDPI and the first message: nDPI 4.2.0 labels a session MQTT when the first bind request carries a name, with or without a password (bind requests of 20 to 64 octets, measured with synthetic captures), and LDAP when the first message is the 14 octet anonymous bind. A session that continues with named binds after the anonymous bind stays LDAP. Every scenario therefore opens with an anonymous bind, as many clients do to test a connection. The sandbox has nDPI 4.2.0 only, but the `realism` workflow of the pull request recorded a fresh capture with nDPI 4.14.0 (90090b9) and found 24 of 24 sessions `LDAP`.
+- Zeek: the catalog entry asks for no Zeek check, and the module has none. Zeek is not installed in the sandbox.
+- Cargo.lock: the lock file gains the entry of the new crate `fps-module-ldap`, which depends on workspace crates and on `rand`, `rand_pcg`, `serde_norway`, and `tokio`, all in the lock already. The entry is part of the pull request. `cargo deny` was not run here.
+- `mk/mod-ldap.mk` (new file, a coordinator file):
+
+  ```make
+  # SPDX-License-Identifier: GPL-3.0-only
+  #
+  # MOD ldap module under modules/ldap/. The Rust tests also run in the rust
+  # job of ci.yml through cargo test --workspace, and lint-rust covers the crate.
+
+  # Scratch files go under the Cargo target directory, which Git ignores.
+  MOD_LDAP_OUT := $(or $(CARGO_TARGET_DIR),target)/mod-ldap
+
+  # validate.py treats each directory under --modules as a module, so the target
+  # validates the module through a parent directory that holds only a link. The
+  # module requires no other module.
+  LINT_TARGETS += lint-mod-ldap
+  lint-mod-ldap:
+  	mkdir -p $(MOD_LDAP_OUT)/modules
+  	ln -sfn $(CURDIR)/modules/ldap $(MOD_LDAP_OUT)/modules/ldap
+  	$(PYTHON) tools/contracts/validate.py --modules $(MOD_LDAP_OUT)/modules --tests --no-openapi
+
+  # The interpreter, catalog, golden transcript, and tshark tests, then the
+  # realism score of the committed fixture, which needs ndpiReader and tshark.
+  TEST_TARGETS += test-mod-ldap
+  test-mod-ldap:
+  	$(CARGO) test -p fps-module-ldap
+  	@if command -v ndpiReader >/dev/null 2>&1 && command -v tshark >/dev/null 2>&1; then \
+  	  mkdir -p $(MOD_LDAP_OUT); \
+  	  echo "$(PYTHON) -m realism score --pcap modules/ldap/fixtures/ldap.pcapng --labels modules/ldap/fixtures/expected.yaml --parsers tshark"; \
+  	  $(PYTHON) -m realism score --pcap modules/ldap/fixtures/ldap.pcapng \
+  	    --labels modules/ldap/fixtures/expected.yaml --parsers tshark \
+  	    --output $(MOD_LDAP_OUT)/fixture.report.json; \
+  	else \
+  	  echo "test-mod-ldap skipped the fixture score because ndpiReader or tshark is not installed"; \
+  	fi
+
+  # Records a fresh capture in the QA-01 harness and scores it. It needs root,
+  # so make test leaves it out, and it never overwrites the committed fixture.
+  E2E_TARGETS += e2e-mod-ldap
+  e2e-mod-ldap:
+  	modules/ldap/fixtures/capture.sh $(MOD_LDAP_OUT)/capture
+
+  .PHONY: lint-mod-ldap test-mod-ldap e2e-mod-ldap
+  ```
+
+- `.github/workflows/mod-ldap.yml` (new file, a coordinator file):
+
+  ```yaml
+  # SPDX-License-Identifier: GPL-3.0-only
+  #
+  # Workflow of the ldap module under modules/ldap/. The rust job of ci.yml runs
+  # the Rust tests of the native crate, but there the tshark test skips itself.
+  # The tshark job installs tshark and runs it with FPS_REQUIRE_CAPTURE_TOOLS=1,
+  # so tshark must parse every message that the functions encode. The module job
+  # validates the manifest and scenarios and scores the committed fixture with
+  # nDPI and tshark, so nDPI must classify at least 99% of its sessions as LDAP
+  # and no parser reports an error (MOD-17 acceptance). The realism workflow
+  # records a fresh capture of the module in the QA-01 namespace harness and
+  # checks it the same way.
+  name: mod-ldap
+
+  on:
+    push:
+      branches: [main]
+      paths:
+        - modules/ldap/**
+        - engine/fps-flow/**
+        - Cargo.lock
+        - realism/**
+        - tools/contracts/**
+        - contracts/schemas/**
+        - mk/mod-ldap.mk
+        - .github/workflows/mod-ldap.yml
+    pull_request:
+      paths:
+        - modules/ldap/**
+        - engine/fps-flow/**
+        - Cargo.lock
+        - realism/**
+        - tools/contracts/**
+        - contracts/schemas/**
+        - mk/mod-ldap.mk
+        - .github/workflows/mod-ldap.yml
+
+  permissions:
+    contents: read
+
+  env:
+    GOWORK: "off"
+
+  jobs:
+    module:
+      runs-on: ubuntu-24.04
+      timeout-minutes: 25
+      steps:
+        - uses: actions/checkout@v4
+        - uses: actions/setup-python@v5
+          with:
+            python-version: "3.12"
+        - name: Install nDPI and tshark, which the checks call out of process
+          run: realism/ci/install-tools.sh
+        - run: python -m pip install -r tools/contracts/requirements.txt
+        - run: make lint-mod-ldap PYTHON=python
+        - name: Score the committed fixture
+          run: |
+            python -m realism score --pcap modules/ldap/fixtures/ldap.pcapng \
+              --labels modules/ldap/fixtures/expected.yaml --parsers tshark --output report.json
+            python -c 'import json; r = json.load(open("report.json")); print(json.dumps([c.get("applications", c["check"]) for c in r["checks"]], indent=2))'
+    tshark:
+      runs-on: ubuntu-24.04
+      timeout-minutes: 30
+      steps:
+        - uses: actions/checkout@v4
+        - uses: dtolnay/rust-toolchain@stable
+        - uses: Swatinem/rust-cache@v2
+        - name: Install tshark
+          run: |
+            echo "wireshark-common wireshark-common/install-setuid boolean false" | sudo debconf-set-selections
+            tools/ci/apt-install.sh tshark
+        - name: Parse every encoded message with tshark
+          env:
+            FPS_REQUIRE_CAPTURE_TOOLS: "1"
+          run: cargo test -p fps-module-ldap --test tshark -- --nocapture
+  ```
+
+- Agent registry: add `fps-module-ldap = { path = "../../modules/ldap/native" }` to `engine/fps-agent/Cargo.toml`, add the name `"ldap"` to the module list in the test of `engine/fps-agent/src/modules.rs`, and add this entry to the registry after the `ssh` entry (AGT follow-up). `Ldap` holds the message that `recv` decoded and the search that `matches` ran, so it is a value with state, and every session clones its own copy of the fresh value, as it does for `Http2`:
+
+  ```rust
+      Registration {
+          name: fps_module_ldap::MODULE_NAME,
+          catalog: || catalog_of!(fps_module_ldap),
+          build: |ctx| {
+              if ctx.given.is_some() {
+                  return Err(BuildError::Settings(
+                      "the plan gives settings, but its native functions take none".to_owned(),
+                  ));
+              }
+              Ok(Box::new(fps_module_ldap::Ldap::default()))
+          },
+      },
+  ```
+
+- The manifest validator limits a function summary to 200 characters, and a `set` value must be a string. A nested call has the type `bytes`, which a `text` parameter does not accept, so the scenarios keep a filter in a variable with a `set` action first.
+- Worker brief: the sandbox has tshark 4.2.2, ndpiReader 4.2.0, tcpdump, and root, so the namespace harness and `capture.sh` ran here. Zeek, `cargo deny`, and nDPI 4.14 are not available.
