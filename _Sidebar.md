@@ -29,5 +29,6 @@
 - [Operations](Operations)
 - [Agent](Agent)
 - [Modules](Modules)
+- [Module Development](Module-Development)
 - [Benchmarks](Benchmarks)
 - [Web UI](Web-UI)
