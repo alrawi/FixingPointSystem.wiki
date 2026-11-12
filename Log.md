@@ -4412,6 +4412,61 @@ The catalog gains:
 
 None.
 
+## [2026-11-12] ingest | CTL-50 Registry rules as strict as the validator
+
+CON-30 made `tools/contracts/validate.py` check every rule that the registry enforces, and found the registry looser in two places (`contracts/changes/CON-30.md`). Both are closed in `controller/internal/registry/`.
+
+- `reservedModuleNames` (`manifest.go`) holds all eight reserved names: `vars`, `session`, `last`, `true`, `false`, `profiles`, `dist`, and `all`. An install of a module with one of them fails with the finding `/name`, and the message now says the name is reserved by the template grammar or the metric catalog.
+- `checkTree` (`registry.go`) refuses a key of `expected_bytes` that names no scenario of the manifest. Each such key is one finding with the path `/expected_bytes/<key>` (JSON Pointer escaping), in sorted order. The check runs only when every scenario file gave a name, because the name of a failed file is unknown and its own finding already fails the install. The scenarios of `scenarios-pending/` do not count, since the manifest does not list them.
+
+Evidence: `TestInstallRejects` has the cases "module named dist" (finding `/name`) and "misspelled expected_bytes key" (`web_gte` in the `http1` example, finding `/expected_bytes/web_gte`), `TestParseManifestFindings` has `profiles`, `dist`, and `all`, and `TestUnknownEstimateKeys` checks the order and the empty case. The example modules `http1` and `dns` still install, because their keys name their scenarios. Go cannot build in this sandbox, so CI is the test loop. `gofmt -l` is clean.
+
+Findings:
+
+- **The contract test fails until a CON change lands.** `test_reserved_names_equal_the_registry_list` in `tools/contracts/test_contracts.py` compares the names of the Go map with `REGISTRY_RESERVED_NAMES` in `tools/contracts/validate.py`, which holds the five old names, and asserts that they are a subset of `RESERVED_ROOTS`, which lacks `all`. With eight names in the Go map the test fails, and no change inside `controller/internal/registry/` can make it pass without hiding a name from its regular expression. Both files are in CON paths, so this package does not edit them. The change is small: in `validate.py` set `REGISTRY_RESERVED_NAMES = RESERVED_ROOTS | {ALL_APPLICATIONS}` and update the comment above it (the validator and the registry now agree, so the sentence that says the validator is stricter goes), and in the test replace `assert v.REGISTRY_RESERVED_NAMES <= v.RESERVED_ROOTS` with `assert v.REGISTRY_RESERVED_NAMES == v.RESERVED_ROOTS | {v.ALL_APPLICATIONS}` and delete `test_validator_also_rejects_the_names_the_registry_lacks`, whose three names the first parametrized test now covers. The coordinator applies it on the branch of this package or in a CON follow up.
+- The registry now refuses what the validator refused, so a module that validates and one that installs differ in no name or key rule. The registry can still be stricter than the validator elsewhere, which this package did not check.
+- A manifest that lists no scenario but has `expected_bytes` keys now fails every key, which is right, since no key can name a scenario.
+
+### Shared page notes
+
+[Module Development](../Module-Development.md) is in the paths of the MOD workstream, so the coordinator applies these edits before the merge. After them the registry and the validator agree on both rules, and the guide must not say otherwise. Replace the text between the quotation marks, which are not part of it.
+
+1. Names section (line 159). Replace the paragraph that starts "A module name must not collide" with:
+
+   "A module name must not collide with a template root. The grammar reserves `vars`, `session`, `last`, `profiles`, `dist`, `true`, and `false`, and the metric catalog reserves `all` as the label value that totals every application (`contracts/README.md`, `tools/contracts/validate.py`, `RESERVED_ROOTS` and `ALL_APPLICATIONS`). Both the registry (`controller/internal/registry/manifest.go`, `reservedModuleNames`) and the validator refuse all eight, so a module with one of these names fails at install with the finding `/name` and fails the validator."
+
+2. Gaps section. Delete item 8 ("The registry is looser than the validator in two places...") and renumber item 9 to 8 and item 10 to 9. Nothing else in the guide refers to the item numbers.
+
+3. `expected_bytes` row of the manifest table (line 109). Replace "`validate.py` rejects a key that names no scenario of `scenarios`." with "The registry and `validate.py` reject a key that names no scenario of `scenarios`." and the last cell "Controller compiler, `validate.py` (keys)" with "Controller compiler, registry (keys), `validate.py` (keys)".
+
+4. The paragraph of the `expected_bytes` subsection (line 126). Replace "and `validate.py` reports a key that is not (a typo in a key leaves the real scenario without an estimate). The registry does not check the keys yet." with "and both the registry and `validate.py` report a key that is not, with the finding `/expected_bytes/<key>` at install (a typo in a key would otherwise leave the real scenario without an estimate)."
+
+5. Step 4 of the measurement list (line 151 area). Replace the paragraph "Neither the registry nor `tools/contracts/validate.py` checks that a key names a scenario of the manifest, so a misspelled key surfaces only as the missing estimate of the scenario that you meant. Check the keys against the `scenarios` list yourself." with "The registry refuses an install, and `tools/contracts/validate.py` reports an error, when a key names no scenario of the manifest, so a misspelled key cannot reach a controller. A key must name a scenario that `scenarios` lists, and the files of `scenarios-pending/` do not count." (This sentence was already out of date after CON-30, which gave the validator the check.)
+
+6. The paragraph below the validator rules (line 364). Replace "It is stricter than the registry for the reserved names `profiles`, `dist`, and `all` and for the keys of `expected_bytes`. It does not check" with "It applies the same rules for the reserved names and for the keys of `expected_bytes`, and it does not check".
+
+7. The sentence on semantic rules (line 437) needs no change.
+
+8. Sources table. No change.
+
+## [2026-11-12] ingest | MOD-24 Packet gap labels in place of the module timing scripts
+
+The sip_rtp fixture now checks its RTP packet interval through the `temporal.packets` labels of RLM-15, and `modules/sip_rtp/fixtures/rtp_check.py` with its tests is gone. `expected.yaml` has `rtp: {dist: constant, ms: [20, 30], tolerance_ms: 8, within: 0.9}`, and the existing `python -m realism score` of the module job and of `capture.sh` judges it, so the workflow lost its separate step and `mk/mod-sip.mk` its call. `fixtures/test_packet_labels.py` (4 tests, pure Python, no tshark) shows that the committed capture passes (24 streams judged, none failed) and that the same capture fails with `not paced at` when the packets of its busiest media flow are shifted by up to 14 ms, and passes with 1 ms. The http2 wrapper `fixtures/tshark-tls-ports.sh`, its Rust test `tests/tshark_wrapper.rs` (and the `[[test]]` entry), and `tests/split_client_hello.py` are gone, because RLM-18 decodes the labelled TLS ports in the runner: `python3 -m realism decrypted` lists 40 of 40 TLS sessions of the committed capture without the wrapper (run here with tshark 4.2.2), and `realism/tests/test_decrypted.py` keeps the split ClientHello case.
+
+Decision: hls keeps `hls_check.py`, and gets no packet gap labels. We tried `temporal.packets` with `direction: client` on `hls_vod` and `hls_live` (constant 400 ms, tolerance 40 ms): the client stream of a keepalive connection alternates playlist requests and segment requests, so 33% (vod_ladder, 12 gaps) to 56% (live_refresh, 16 gaps) of the gaps are 0.2 to 0.4 ms and the check fails, and a playback has 8 to 16 gaps against the 30 that a stream needs, so the `min_samples` of the whole temporal section would have to drop to 8. The labels also read no bytes, and `hls_check.py` carries the byte share and bit rate acceptance of MOD-15 (5%). The segment cadence of `vod_segments` is already an `arrivals` label. Removing the script would drop these checks, so the pull request leaves it and the coordinator decides.
+
+Module-Development.md gained a paragraph in Fixtures and realism that tells authors to write pacing as a `temporal.packets` target, with the sip_rtp example, the `min_samples` limit, what the labels cannot see, and the advice to test the labels with a jittered capture. The `temporal` row of its table now says "targets", because a constant is not a KS test. Modules.md and the READMEs of sip_rtp and http2 follow.
+
+Looser than the script: the labels list the packet times (a scenario with another `ptime_ms` needs an entry in `ms`), and they test no mean gap, so a stream that drifts by a constant 1.5 ms passes with `tolerance_ms: 8`. The exact pacing stays with the paused clock tests of `tests/scenarios.rs`.
+
+### Shared page notes
+
+- [Testing](Testing), the paragraph "Since batch 30": the sentence on the http2 module reading its capture through `modules/http2/fixtures/tshark-tls-ports.sh` is out of date. Replace it with "The http2 module reads its capture with plain tshark, because the runner decodes the labelled TLS ports (MOD-23, RLM-18, MOD-24 removed the wrapper)." The sip_rtp module has no `rtp_check.py` any more, and its unit tests are `modules/sip_rtp/fixtures/test_packet_labels.py` and `test_zeek_check.py`.
+- [Realism](Realism): the temporal section says that before RLM-15 only `rtp_check.py` and `hls_check.py` measured packet pacing, and that the paced constant takes `within` as "the share of `rtp_check.py`". `rtp_check.py` is gone (the sip_rtp labels are the example now), `hls_check.py` stays for the keepalive cadence and the bytes. The paragraph "TLS ports of the decrypted check (RLM-18)" ends with "The wrapper ... stays until MOD-24 removes it": it is removed.
+- [Modules](Modules) is updated by this package.
+- Findings: a packet gap target cannot express a cadence of requests of one kind inside a stream that mixes kinds (HLS playlist and segment requests). A later RLM package could filter the stream by HTTP request path or take a `min_samples` per target, and then MOD could move `hls_check.py` into labels. Bytes need their own check (a `content` or `mix` property per rung).
+- [Home](Home) and [Implementation Plan](Implementation-Plan): none.
+
 ## [2026-11-12] ingest | RLM-20 Expected parser findings in the realism labels
 
 The labels of the realism runner can now say that a parser finding is expected (issue #491). A session rule takes `expect_findings`, a mapping from `tshark` or `zeek` to a list of items. A Zeek item is a weird name (`bad_HTTP_request`). A tshark item is the protocol of the frame with the expert item (`http`), optionally followed by a colon, a space, and a part of the expert message (`http: Illegal characters`). The parser error check (`realism/parser_errors.py`) treats a finding that a rule of its session declares as expected: it stays out of `errors_total`, `parser_errors`, `malformed_packets`, the metric series, and the verdict, and the entry lists it under `expected_findings` (first 100, with `session_rule`) and `expected_total`, next to `not_counted` of RLM-19. Two things fail the check and the report lists both: a declared item that no session of its rule produced (`missing_findings`, one `realism.check_failures` each), and a finding that no rule declares (`errors`, as before). A declared item of a parser that did not run goes to `unchecked_expectations` and does not fail. Expected findings come before the port collision rule. Report format 0.19.0.
