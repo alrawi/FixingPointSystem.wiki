@@ -3965,6 +3965,17 @@ Decisions.
 - [Testing](Testing): none. The tests are in `realism/tests/test_packet_gaps.py` and `realism/tests/test_check_metrics.py`.
 - Report format: this change took 0.17.0 after RLM-15 took 0.16.0. RLM-16 may also bump the format, so the coordinator checks the number at merge.
 
+## [2026-11-12] ingest | CTL-48 The CON-23 property wording for every realism metric
+
+`report.MapRealism` words `property` of every mapped metric as the examples of `contracts/examples/realism/check-metrics.yaml` do (`failures of the temporal check`, `parser errors of http1 by tshark`, `decrypted TLS sessions`, `ttl deviations of client SYN packets`, `mix error of http1 by ndpi`, and the rest), in one function, `metricProperty`, which depends on the metric and its labels and not on the row that gives the target. CTL-46 had done it for the KS metrics and the conformance ratio only. A metric that the examples do not name, and a series without a label that its wording needs, keep the name followed by the labels. `TestMapRealismCON23Examples` no longer leaves `property` out of the comparison, so every case of `check-metrics.yaml` compares it. The wording is in [Controller](Controller#realism-reports-attached-to-a-run).
+
+Decision: the wording no longer depends on whether the entry that gives the outcome was found. A conformance ratio or KS metric that finds no entry, which a conforming document never causes, now reads `conformance of other by stub` and not `realism.conformance_ratio of application other, classifier stub`, and `TestMapRealismFallback` follows.
+
+### Shared page notes
+
+- [Testing](Testing), [Home](Home), [Implementation Plan](Implementation-Plan), [Module Development](Module-Development): none.
+- Counts: `realism_con23_test.go` pins 10 check kinds and 21 cases. CON-28 may add cases to `check-metrics.yaml`, so the merge with `origin/main` must update those numbers.
+
 ## [2026-11-12] ingest | RLM-16 Deliver the realism report to the controller
 
 `python3 -m realism score` has an option `--attach-run ID` (`realism/deliver.py`) that PUTs the report it wrote to `PUT /v1/runs/ID/realism` (`attachRealismReport`) and reports the answer: the count of results and whether the report replaced one on 200, and the problem detail with every finding pointer on 409 and 422. The token is read from `--token-file`, `FPS_TOKEN_FILE`, or `FPS_TOKEN`, never from the command line. The evidence is `realism/tests/test_deliver.py` (a fake controller on loopback that records the request, with tests of the token sources and precedence, the redaction, the refused redirect, the refused plain http, the 409 and the 422). We described it in [Realism](Realism#delivery-to-the-controller) and in `realism/README.md`.
