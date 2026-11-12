@@ -4289,3 +4289,19 @@ Decisions: with `--view-port` the labels name the port of the view, not of the c
 - [Testing](Testing): the realism runner list needs no new file, `realism/tests/test_decrypted.py` has the new tests. The flake finding of MOD-23 (39 of 40 TLS sessions in the http2 module job) is fixed in the runner for ports named by the labels, and a reused source port remains a separate effect.
 - Module Development (`docs/wiki/Module-Development.md`, MOD workstream, not in the paths of this package): the page does not mention `python3 -m realism decrypted`. If the coordinator wants the labels rule documented, add to the section "Fixtures and realism" after the table of checks: "For a module whose sessions run inside TLS, `python3 -m realism decrypted` scores the decrypted view with a labels file whose session rules match the server ports of the TLS sessions. Without `--view-port`, tshark decodes each TCP `server_port` that a rule names as TLS, so name the real server port of every TLS session in a rule (`realism/README.md`, Decrypted view)." The behavior of existing labels does not change, so this is optional text.
 - [Implementation Plan](Implementation-Plan) and [Home](Home): none.
+
+## [2026-11-12] plan | Packages for the strike module
+
+The owner asked on 2026-11-12 to add the follow up packages of issue #491 to the catalog. The owner implements the strike module by hand, so its three packages carry an owner action and the `needs:owner` label, and workers do not claim them.
+
+The catalog gains the following packages.
+
+- MOD-27: the first slice of the strike module, which is PR #492. It reserves `modules/strike/` in the planner.
+- MOD-28: fixtures for the strike module, after MOD-27 and RLM-20.
+- MOD-29: raw strikes, after MOD-28 and ENG-29. Stateless floods and spoofed pools need an engine design of their own.
+- RLM-20: expected parser findings in the realism labels, which deliberately malformed traffic needs. Workers take it.
+- ENG-29: the raw action in the engine. Workers take it.
+
+### Shared page notes
+
+None.
