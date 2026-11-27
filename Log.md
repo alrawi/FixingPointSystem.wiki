@@ -6765,3 +6765,23 @@ Findings.
 - Implementation Plan and Work Packages: AGT-29 and CTL-55 can start once this package merges. The coordinator lands the consumer commit in the pull request (`regen-agentpb`, `go generate ./internal/api`, `APIVersion` 0.14.0, the `pb::Heartbeat` literal and `ENGINE_API` of the agent) as for CON-32 and CON-34.
 - Agent page (AGT workstream): after AGT-29, say that the heartbeat carries `run_backend` and `run_ports` from the start until the plan is released.
 - Module Development: no change, because no module field, scenario action, or template function changed.
+
+## [2026-11-27] ingest | bug #694: wasmtime 48.0.9 clears new RustSec advisories
+
+- `cargo deny check advisories` (CI job `licenses`) started failing on every pull request: RUSTSEC-2026-0566 through RUSTSEC-2026-0573 were published against wasmtime 48.0.8.
+- `Cargo.lock` now pins wasmtime 48.0.9 and its matching cranelift, pulley and wasmtime-internal crates (`cargo update -p wasmtime --precise 48.0.9`). No manifest change: `engine/fps-wasm` keeps `wasmtime = "48"`.
+- Module authors: no change to the module interface or to how modules are written.
+
+### Shared page notes
+
+None.
+
+## [2026-11-27] ingest | bug #696: apt-install.sh sets aside third party sources in its fallback
+
+- From about 22:40 UTC on 2026-11-27 the hosted runner image's `packages.microsoft.com` apt source answered 403, so `apt-get update` failed all three attempts in every job that installs packages (seen on `module (ntp)` and `module (ldap)`).
+- `tools/ci/apt-install.sh` now also renames every other `.list` and `.sources` file in the sources directory to `NAME.fps-ci-disabled` when its fallback runs. apt ignores that extension. CI installs only Ubuntu packages, and a successful first update still leaves every source alone.
+- `tools/ci/test_apt_install.sh` checks both cases.
+
+### Shared page notes
+
+None.
