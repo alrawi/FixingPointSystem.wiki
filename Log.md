@@ -7022,3 +7022,11 @@ Findings.
 - Agent (AGT-23): use `DatapathConfig::dhcp`, `Datapath::wait_leases` or `leases().wait_async()`, and read `Datapath::leases().report()` for the error text. The route and the neighbor table follow the leases inside the datapath, so the agent builds no `Route` and no `NeighborTable` for a DHCP arm. `Pools::leases()` gives the boards if the agent needs the addresses (`LeaseBoard::addr_of`, `snapshot().leases()`) for the capture filter.
 - Module Development: no change.
 - Work Packages and Implementation Plan: no change.
+
+## [2026-11-28] ingest | bug-724 LeaseMonitor::boards
+
+Added `ArmBoard` and `LeaseMonitor::boards()` to fps-datapath (#724) and named the accessor in the TRN-37 section of Transport.
+
+### Shared page notes
+
+None.
