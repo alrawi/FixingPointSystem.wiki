@@ -7123,6 +7123,17 @@ Not changed: `loopback.rs` still has two ranges inside the ephemeral range (4000
 - Module Development, "Watch out for": a test that needs exact local ports in a `IP_LOCAL_PORT_RANGE` must pick a free block inside `ip_local_port_range` at run time (the kernel ignores a range outside it); a fixed block can be held by any socket and gives EADDRNOTAVAIL (bug 669).
 - Testing page: same advice for test authors.
 
+## [2026-11-28] decision | Decision record 0014: update after SPK-05
+
+- The vetting agent amended decision record 0014 under D13 (issue #742) with a dated section, "Update after SPK-05". The record's order, decision D1, and the tier targets are unchanged, and neither open question for the owner is answered.
+- The smoltcp fallback of item 3 is verified as a mechanism (one socket per set, driven by our own flow table and timer wheel). Its memory per socket (about 4.0 KB at 1 KiB buffers, against 229 B for the own stack) and its cost at the T1 socket count are not.
+- Before TRN-12 could switch to the fallback, a package measures the memory per socket with T1 buffers and returns to the vetting agent. If that bears on the 2,000,000 session target, the switch goes to the owner with open question 2.
+- The worker's suggested text was rejected as written: it left out that the cost grows with connections, gave the memory figure without its buffer size, and rewrote item 3 in place.
+
+### Shared page notes
+
+None.
+
 ## [2026-11-28] ingest | bug 732 The own stack reads the clock before every step of a pump pass
 
 Issue #732: the TRN-34 bound (own retransmissions <= 2 x kernel + 8) failed on the short queue under CUBIC.
