@@ -6899,3 +6899,12 @@ For `docs/wiki/Module-Development.md`, "Two mix entries cannot share one server 
 - `docs/wiki/Agent.md`, the `check_af_xdp` paragraph (line starting "`check_af_xdp` also refuses a mix entry"): replace "`strike/conn_churn` is on it today (`dns/tcp_fallback` and `hls/vod_segments` left it with bug #688), and the cause names the entry and the reason." with "The list is empty today (`dns/tcp_fallback` and `hls/vod_segments` left it with bug #688, `strike/conn_churn` with bug #689); when an entry exists, the cause names the entry and the reason." Replace "Delete an entry from the file when its fix lands, and the test in `src/backend.rs` that pins the names." with "Delete an entry from the file when its fix lands, and from the test in `src/backend.rs` that pins the names (`check_against` takes a list, so a unit test still covers the refusal)."
 - `docs/wiki/Testing.md`, the sentence "The `trn-afxdp-modules` workflow runs it for every module that passes, one job per module (TRN-36); the scenarios on its exclusion list run on the kernel backend.": replace its end with "(TRN-36); no scenario is excluded since bug #689."
 - `docs/wiki/Module-Development.md`: no "Watch out for" entry and no other change. Module authors need nothing new: a flow that resets right after connecting, matched by a server flow that accepts and resets, now runs on AF_XDP as on the kernel. In the paragraph that mentions `excluded` ("A scenario that the agent cannot run on AF_XDP yet goes under `excluded` with its reason (TRN-36)") add "The list is empty today."
+
+## [2026-11-28] ingest | bug #710: apt-install.sh sets aside only the sources that failed
+
+- The fallback of bug #696 renamed every non-Ubuntu source file after a failed `apt-get update`, including the zeek repository that the module and realism jobs add, so `zeek-core` could not install when the image's `packages.microsoft.com` source answered 403.
+- `tools/ci/apt-install.sh` now keeps the output of each update and sets aside only the `.list`/`.sources` files that name a host from its `Failed to fetch` or `Err:` lines. A failure that names no host keeps every third party source. `tools/ci/test_apt_install.sh` covers both (17 checks).
+
+### Shared page notes
+
+None.
