@@ -6998,6 +6998,20 @@ Decisions.
 
 - Controller golden (outside CON, the coordinator applies it in this pull request): `controller/internal/compiler/compile_test.go`, case `dhcp_clients`, `Interfaces: []string{"lo"}` becomes `Interfaces: []string{"eth1", "eth2"}`. In `testdata/dhcp_clients/local.json`, port `client0` `"interfaceName": "lo"` becomes `"eth1"`, port `server0` `"interfaceName": "lo"` becomes `"eth2"`, and the `servers` host pool gets `"gateway": "48.0.0.254",` between `"count": 1,` and `"macBase": "02:00:01:00:00:00"`.
 
+## [2026-11-28] ingest | bug 727 The opener may report holes when the link drops frames
+
+Issue #727: the row "kernel client to own server, 1% loss and 20 ms, loss switches on" of `interop_kernel` failed once with "the opener has no holes to report".
+
+Cause. The own acceptor answers with 8 bytes and a FIN, and the FIN always leaves in a segment of its own, so two segments take up sequence space. At 1 percent loss the answer can be lost while the FIN arrives (a hole) or arrive twice after a retransmission (a duplicate report), and the kernel opener then sends SACK blocks. The own server sent nothing it should not. Shown from the code and the send path; the sandbox has no netem, so there is no capture.
+
+Fix. `wiretap::violations` keeps `opener.sack_segments == 0` on a link without loss and, with loss, bounds it by the acceptor's data segments plus two. The check is not dropped.
+
+Evidence. The unit test of the bound. The 50 run loop could not run in the sandbox (`tc qdisc add ... netem`: unknown qdisc kind); the PR's CI runs the row.
+
+### Shared page notes
+
+- Testing: none. Module Development: none.
+
 ## [2026-11-28] ingest | TRN-37 DHCP leases on the datapath
 
 TRN-37 (issue #720, bug #708) runs the DHCP clients of HST-04 on the datapath. `DatapathConfig::dhcp` turns them on for the arms whose pool leases (`HostPool::dhcp`), each arm gets `DhcpHosts` as its DHCP hook, and `Datapath::wait_leases` (or `leases().wait_async()`) is the lease phase: it ends when every lease is bound or at the timeout with `LeaseTimeout`, an error that names dhcp4 and the bound count of each pool. A new `LeaseBoard` in `fps-tcp-own` carries the lease table with its generation. The stations of the own TCP stack and of the UDP layer, the ARP responder of the splitter, the connector, and the route of the arm read the board and follow the generation, so the route takes its subnet and router from the lease. [Transport](../Transport.md) has the design under "DHCP leases on the datapath (TRN-37)".
