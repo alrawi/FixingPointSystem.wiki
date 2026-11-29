@@ -7424,6 +7424,15 @@ The vetting agent decided under D13 on 2026-11-29, on PR #758 (bug #754) and PR 
 
 **Follow-ups filed:** #765 (the cgroup page cache counts as used memory) and #766 (measure the cost per side during the run; let a closed loop wait for room).
 
+## [2026-11-29] ingest | bug 764 persist timer in the own stack
+
+Issue #764, found by bug 762. The own stack armed no timer for a sender with a closed window and nothing in flight, so one lost window update deadlocked the session. The stack now probes with the Linux form (ACK at `snd_una - 1`, no data) on a persist timer that backs off from the retransmission timeout to its maximum and stops when the window opens; the receiver answers such a probe. The Transport page states the rules. Unit tests drop the window update for ESTABLISHED, a FIN behind data, and CLOSE-WAIT, and show the backoff, the silent peer, and that a probe leaves the timeout alone.
+
+### Shared page notes
+
+- **Testing page:** none.
+- **Module-Development:** no entry.
+
 ## [2026-11-29] ingest | #759 expect bytes keeps a 64 KiB scratch per session side
 
 The scratch buffer of `expect bytes` and of the `close: fin` drain in `fps-interp` now starts at 4 KiB (`SMALL_SCRATCH`) and widens to the 64 KiB of Spike S1 (`DISCARD_CHUNK`) only when a read fills it. A held side owned 98,440 bytes of live heap before and stays under 40,960 now (test `engine/fps-interp/tests/held_side.rs`). The bulk benchmark stays within the baseline (interp over hand written 1.155 against 1.172). Measured on a veth pair with a release build: a held side costs 15.5 KiB of RSS plus about 4 KiB of kernel memory on the kernel backend, and 15.3 KiB on AF_XDP, against 72 plus 2 KiB and 75 KiB before.
