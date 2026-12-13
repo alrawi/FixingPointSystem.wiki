@@ -7801,6 +7801,21 @@ Vetted by Fable 5.2 under D13. The vetting read:
 - adds the sentence on all eight lanes;
 - notes that the round 3 README's drift reading is in part change 1.
 
+## [2026-12-12] ingest | TRN-41 round 4, change 3: a lane pass receives without the stack lock, and an empty pass takes none
+
+Issue #774. The decision of 2026-11-30 (`2026-11-30T2000-decision-trn-41-round-3-ordinary-pass-holds-the-lock.md`) asked for the link to leave the lock of the stack in two changes, and the G0 decision (`2026-11-30T2200-decision-trn-41-g0-change-1-stays-fall-on-all-lanes.md`) kept the order. This is the second change, built on change 2 (PR #793, `53b53d87`), which the coordinator merges first. Two commits for the code: `3cf09167` is the change and its tests, so it can be measured against `53b53d87`, and `6eff3b42` adds `OwnStats::pass_free` and changes no behavior.
+
+The lane polls both links with no lock of the stack. The splitter that is the link in the datapath hands the frames of other lanes on and runs the hooks inside that call, and the frames for the hosts of the lane are copied into a buffer of the lane. The lane takes the stack lock only when that buffer holds a frame, when a call left work (dirty connections, or frames in the queue of a host), or when a timer is due. The last two are read from two atomics that every holder of the lock writes before it releases it, because `drop_app` arms a timer and marks nothing dirty and an abort queues a reset at once. A pass with none of the three takes no lock, so it is no call and no hold in the lock figures. The tests without root are `engine/fps-tcp-own/tests/receive_outside_lock.rs` (a link whose receive blocks while `stats()`, `counters()`, `state()`, and `listen()` are called: they wait for the receive before the change and return after it) and, in `engine/fps-tcp-own/src/lib.rs`, a pass that returns while another thread holds the lock and a timer that a call armed without dirty work and that fires when due and not before. Nothing was run on the guest. The expected effect (vetting agent, cumulative with change 2): `lk_pass_calls` from 7.3M to under 0.6M a second, the hold of the passes at most 2.0 s/s, the app waits at most 3.0 s/s, `lk_pass_wait_ns` from 0.84 to under 0.2 s/s, hub busy at most 0.60, and the throughput row within 3%. The host test is in `docs/handoff/TRN-41.md`, "Round 4, change 3".
+
+Two things that the change moved and that a reader of the figures should know. The gap between two looks at the links, which the interop row reads as `max_receive_gap_us`, is measured by the lane now and given to the hosts with the next batch, because a host cannot read the clock for a pass that does not lock it. Two datapath tests read `udp_handled` right after an answer and failed in about 1 run in 4 once `stats()` no longer waited for the pass of the lane: the splitter counts a datagram after its hook delivered it, so they now wait for the count.
+
+### Shared page notes
+
+- **Agent log lines (AGT, applied by the coordinator):** the exact diff for `fn stack_second` in `engine/fps-agent/src/run.rs` is in `docs/handoff/TRN-41.md`, "Round 4, change 3", Shared page notes. It adds `pass_free` to the `stack second` line (the total of all lanes) and to each `stack lock lane N` line.
+- **Agent page:** add `pass_free` to the row of the `stack second` fields that lists `send_calls`, `send_frames`, `send_ns`, and `send_max_ns`: "the lane passes that took no stack lock, a total since the start (TRN-41)". The lane line carries it for one lane.
+- **Testing page:** add `engine/fps-tcp-own/tests/receive_outside_lock.rs` (no root) to the TRN list, next to `send_outside_lock.rs`.
+- **Module-Development:** no entry.
+
 ## [2026-12-13] decision | TRN-41: change 3 held, round 4 goes on with the first event times and the spin default
 
 The vetting agent read the guest A/B of round 4, change 3 (PR #798, `engine/fps-datapath/results/trn41/guest-2026-12-13-c3/` on its branch) on 2026-12-13.
@@ -7907,3 +7922,33 @@ Decision:
 - #804 reverts 3b part 1, keeps the vetting fixes, and adds a test for the `kick` fix that fails before it.
 - After #802 (spin 64) merges, one session compares main at 64, #804, and #804 at spin 128. Its rule is in `plan/work-packages.yaml`.
 - Change 3 does not merge until today's raw files are off the guest and committed.
+
+## [2026-12-13] ingest | TRN-41: PR #804 becomes the change 3 pull request; 3b part 1 is reverted, the kick fix has a test that fails before it
+
+Issue #774, branch `wp/TRN-41-c3b`. The vetting of 2026-12-13 (`2026-12-13T1545-decision-trn-41-step-3-session-rule.md`, PR #805) read the three arm session on this branch: 3b part 1 equalled change 3 on every figure, including the worker CPU per session (17.4 to 17.6 us against 16.4 for main), and is dropped. This branch keeps the merge of main, the vetting fixes and the test helpers, and awaits the step 3 session.
+
+- **Revert.** `5d52358c` reverts the stack code of `ceca4c9a` and its three publish tests (the commit stays in history). `Inner::publish` runs at every unlock again, as in change 3. The `work_changed` assert of the reset test depended on 3b part 1 and is gone. The vetting fixes of `da824498` stay: the `recv_*` figures, the bug #732 baseline after the connect, the bounded wait in `dns_scenarios.rs`, `lock_from` removed, the docs and the queued-reset test.
+- **The kick fix on change 3's code.** `kick` stores `wake.work` (only when it is false) before it notifies, under `has_work()`. The test `kick_stores_work_before_it_notifies_and_before_the_hold_ends` holds the lock, marks work through the host, calls `kick`, and asserts that `wake.work` is set before the guard drops. It fails on the code without the fix and passes with it.
+- **The next suspect, recorded and not changed.** `shared_field_offsets_are_printed` prints the offsets of the fields of `Shared`. `wake.work` and `wake.deadline` share a line with `links.max_gap_us` at three of the four possible starts of `Shared` (written only when a gap is a new largest); `clock`, `last_look`, `pass_free` and `pumped` never share the line of `wake.work`. The `Notify` shares a line with `pass_free` or `pumped` (both written at every pass). The handoff has the table. No layout change.
+- **Docs.** The handoff header and its change 3 sections, the Transport paragraph (no stale "not merged" or "not measured yet"), `Agent.md` needed no change (its `recv_*` and `lk_pass_calls` text is that of the kept fixes). The three arm host test is gone with the arms.
+- **Not measured.** Nothing ran on the guest. The step 3 session is next.
+
+### Shared page notes
+
+- **Transport page:** the paragraph of 3b part 1 and the change 3 sentence are in this pull request.
+- **Testing page:** no new test file; two tests in `engine/fps-tcp-own/src/lib.rs`.
+
+## [2026-12-13] decision | TRN-41: change 3 does not merge in round 4; no variant gets a session
+
+The vetting agent read the step 3 session of 2026-12-13 (19:44 to 20:30 UTC, fps-qa06, `steal.sh`, no build during the runs; main `81405bcf` at spin 64 as A, the head of #804 `6fdb1412` as B, B with `lane-spin-passes 128` as B128; 25 runs, 0 failed, no server-side second below 85%). Figures: `engine/fps-datapath/results/trn41/guest-2026-12-13-st3/README.md` (provisional: the raw files are on the guest in `~/trn41-st3`, `SHA256SUMS` to follow).
+
+- **The rule trips for both variants.** At 90,000, B has client p50 +11 to +13% and p99 +14 to +18% against A, and B128 has p99 +38 to +41%. At 100,000 B is slower on the same figures (client p50 528 to 530 against 465 to 473 µs).
+- **The client p99 rises with the spin count in every run of change 3.** The lock figures that change 3 was built to lower did fall (pass hold 2.31 to 2.33 against 1.51 s/s, hub busy 0.64 against 0.52), and the sessions are slower.
+- **Main at 64 reproduces step 2's 64 arm within 1%,** so the guest pause (15:39 to 19:39 UTC, host disk full) left no mark.
+- **The mechanism is not settled.** Leading inference: the workers run through instead of blocking on the lock, client and server worker i share a vCPU, and a lane sleep costs about 80 to 90 µs with the default 50 µs timer slack.
+
+Decision:
+- Change 3 does not merge in round 4, and no variant gets a session. PR #804 stays unmerged and its branch `wp/TRN-41-c3b` is kept.
+- 3b part 2 is void. The cache-line suspect closes with no layout change.
+- Bugs filed: #806 (`kick` on main tests `has_dirty` only, drive mode) and #807 (`datapath_run` flaky under load).
+- The records of change 3 come onto main without code: the guest figures of the c3 and st3 sessions, the handoff sections, the ingest entries, the Transport paragraph, and the bounded wait of `engine/fps-datapath/tests/dns_scenarios.rs`.
