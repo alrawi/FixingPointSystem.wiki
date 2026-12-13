@@ -7847,6 +7847,20 @@ The vetting agent read step 1 of round 4 on 2026-12-13 (#800, merged).
 - **The round 4 order stands.** Step 2 sets the default of `spin_passes` to 32 in one commit and compares it with its parent with no agent flag. Its rule is in `plan/work-packages.yaml` (TRN-41). The runs at 105,000 to 120,000 at the winner give the overload of the cause item.
 - **QA-06 waits.** Its published run comes after step 3, once its runner can produce three runs plus one and detect a fall on the server side.
 
+## [2026-12-13] ingest | TRN-41 round 4, step 2: the default of spin_passes is 32
+
+Issue #774. Step 2 of the round 4 order of `2026-12-13T0730-decision-trn-41-change-3-held-round-4-order.md`, as the vetting of `2026-12-13T1000-decision-trn-41-step-1-read-step-2-spin-default.md` set it: `DatapathConfig::default().spin_passes` goes from 256 to 32, in one commit, compared with its parent with no agent flag on either arm.
+
+The branch is based on `a77f02e4` (change 2 and step 1). Three commits: the TRN commit (the constant, the comments, the Transport page, and `tests/spin_default.rs`, which runs an idle lane on memory ports and checks that it sleeps after 32 empty passes by the loop stats `passes`, `busy_passes` and `sleeps`, and fails at 256); a coordinator style commit (the agent tests that pinned 256 and the `stack settings` line of `Agent.md`, which reads `lane_spin_passes 32 ... diagnostic 0` with no flag); and the handoff with `ab_spin.sh`, the host test.
+
+Not measured yet: the pairs and the ladder on the guest. The decision rule is in the plan (TRN-41) and in the handoff. If 32 does not pass it, this pull request is not merged and step 3 runs against main.
+
+### Shared page notes
+
+- **Agent page:** the settings line and the flag table default of `docs/wiki/Agent.md` are in this pull request (the coordinator style commit).
+- **Testing page:** one new test file, `engine/fps-datapath/tests/spin_default.rs` (no root).
+- **Module-Development:** nothing, no module interface changed.
+
 ## [2026-12-13] ingest | TRN-41: first event times per second, new thresholds, CLOCK_MONOTONIC (no change of behavior)
 
 Issue #774. The follow-up to round 4, step 1 that the vetting of 2026-12-13 asked for (`2026-12-13T1000-decision-trn-41-step-1-read-step-2-spin-default.md`). In the 18 runs of 60 s at 100,000 the first event times latched once a run and normal running spent them all, so they could not say what came first in a fall.
@@ -7863,3 +7877,19 @@ No guest run: the run of step 2 reads the lines. The keys of the agent lines are
 - **Agent page:** the `hub_first_lag_us` row and the lane line paragraph of `docs/wiki/Agent.md` are in this pull request (the agent commit).
 - **Transport page:** the paragraph of round 4, step 1 is replaced by one that covers this follow-up.
 - **Testing page:** no new test file.
+
+## [2026-12-13] decision | TRN-41: step 2 sets the spin default to 64
+
+The vetting agent read step 2 of round 4 on 2026-12-13 (#802, `engine/fps-datapath/results/trn41/guest-2026-12-13-s2/`).
+
+- **32 is held.** The first A/B, 32 against 256, tripped the rule: the client p50 was 7.5 to 8.4% higher in all three pairs, and the hub was busy 0.66 to 0.67.
+- **The sweep picked 64.** The vetting set a flag sweep with a pick rule fixed in advance; it picked 64 as the smaller of 64 and 128 that met the rule.
+- **64 passed every session clause.** The formal A/B, 64 against 256 at `d0934edd`, passed in all nine pairs:
+  - client p50 6 to 7% lower at 90,000, 17% lower at 100,000 and 1 to 4% lower at 45,000;
+  - client p99 15 to 64% lower;
+  - the same completed rate, and no fall.
+- **The hub clause is set aside.** Both arms are at 0.60 or above at 90,000 (0.61 to 0.62 for main), so it does not separate them. The summary's hub trigger is read on the step 3 session.
+- **The server-side median rose** at 90,000 and 45,000 and fell at 100,000. The README explains why.
+- **No overload was found.** The ladders at 256 and 32 held 105,000 to 120,000 with no fall. One warm-up overflow of the hub's queue at 120,000 (6,225 resets, all accounted for by the hub) belongs to the cause item.
+
+Decision: 64 merges. Step 3 compares change 3 (#804, without 3b part 1, which had no measured effect) with main at 64, together with an arm at 128. Its runs and its rule are in `plan/work-packages.yaml`.
