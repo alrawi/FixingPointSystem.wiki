@@ -8185,3 +8185,11 @@ The concurrency stop at 524,288 live sessions is 2^20 descriptors (the runner NO
 none
 
 Host test by the coordinator on 2026-12-20, fps-qa06 (16 vCPU, 128 GiB, the E810 ports, kernel backend, head `56a8272f`, `bench/qa06/run.sh --backends kernel --benchmarks concurrency --repeat 1 --max-extensions 0 --levels concurrency=N`): 600,000 and 1,000,000 passed with 0 failed; 2,000,000 passed with failed_ratio 0.000015, client peak live 2,000,000 and server peak live 1,999,990, memory guard refused 0, least available 51.9 GiB. Before the change the same row stopped at about 524,224 live sessions (#838). The kernel backend now reaches the T1 concurrency target of 2,000,000 on this guest; AF_XDP stops earlier for another reason (#840).
+
+## [2026-12-20] ingest | bug-840 AF_XDP at 16 vCPU: the single hub thread saturates
+
+The AF_XDP concurrency failure at 484,000 (16 vCPU, 16 lanes) is the one hub thread at 1.00 busy: the 1,024 deep call queue fills, the hub resets completed sessions (client failed sessions equal `hub_reset_queue_full`, 232,142), then the 4,096 deep lane backlogs fill and SYNs drop. The backlog is per lane and not divided by the lane count. A session costs 1.9 to 2.1 times the CPU at 16 vCPU (94 us against 47 us on the ramp), so the hub has less room; its ceiling is about 205,000 to 225,000 accepted sessions per second (same mechanism as #815). Analysis and proposal in `docs/handoff/bug-840.md`; no code change, the coordinator plans the design change (hub per lane or direct routing, back pressure instead of a reset, a host test with `--lanes 8` on 16 vCPU first).
+
+### Shared page notes
+
+none
