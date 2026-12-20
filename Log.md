@@ -8168,6 +8168,14 @@ The vetting of the TRN-42 session (log 2026-12-19T1000) decided that the instrum
 
 Vetted 2026-12-19 by the vetting agent: MERGE WITH NOTES, N1 to N8 applied. depends_on stays TRN-42, and #833 closes as completed.
 
+## [2026-12-20] ingest | TRN-44: the lane timer slack of #812 on main as a measurement flag, default 0
+
+The commits of #812 (f50f7d9b, c1bbf67c, 436e977f) are on main with `DatapathConfig::lane_timer_slack_ns` and `fps-agent run --lane-timer-slack-ns` defaulting to 0: no lane thread calls `PR_SET_TIMERSLACK` and each reads back the slack of the thread that started it. The flag (1 ns), the read back on the settings line, the stack lock lane lines and the lane summary, and the measured sleep are the instruments of the next reading (slack 0 against 1 at 16 vCPUs on the E810 ports). No default of main changes: `spin_passes` 64, `idle_sleep` 30 µs, the inherited slack. `tests/timer_slack.rs` runs without root and fails at f331ae73 (the lane reads 1) and does not build at cfaadc75. The guest session of the package (levels in `docs/handoff/TRN-44.md`) is the coordinator's and comes after the merge.
+
+### Shared page notes
+
+none
+
 ## [2026-12-20] ingest | bug-839 open file limit of the kernel arm (524,288 sessions)
 
 The concurrency stop at 524,288 live sessions is 2^20 descriptors (the runner NOFILE) over two sides, not a port or plan limit. The agent now raises RLIMIT_NOFILE for a kernel plan and refuses it with numbers when the host cannot; qa06 raises nr_open, file-max and NOFILE to 4,194,304.
