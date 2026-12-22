@@ -8471,3 +8471,13 @@ Vetted by the vetting agent under D13, read only, on the raw files of the sessio
 Gates page, Gate 3 section, replace the sentence that begins "QA-07 adds the T1 stage" and the sentence after it with:
 
 "QA-07 added stage `t1`, which measures the three rows of tier T1 with `bench/qa06` and the AF_XDP backend: a gate profile for two ports and a small profile on a veth pair. It runs on a host and never in a workflow, and it shows an HTTP/1.1 figure with no bar next to throughput and new sessions. The trial on fps-qa06, the reference host, the run of record and the sign-off of the owner are still open. **Until the plan names the reference host every report says NOT A GATE RESULT**, and no run of the `qa-gate3` workflow is a sign that Gate 3 holds."
+
+## [2026-12-22] decision | QA-07: only the t1 stage of the Gate 3 suite runs on the reference host; the other three stages come from the workflow run of the same commit
+
+Decided by the vetting agent under D13 as a change of method. The gate exit criterion is unchanged: "One 16 vCPU agent meets the tier T1 targets on KVM, multi agent runs aggregate correctly, every image format boots, and the web UI passes its end to end suite." Only its first clause is tied to a host.
+
+- **What changes.** Two acceptance items of QA-07. They asked for the whole suite on the reference host, and for a trial of the whole suite on fps-qa06. Now the t1 stage runs on the host, and the stages `multiagent`, `images` and `ui` come from the `qa-gate3` workflow run on the push of the same commit of main. `run.sh --report` joins the files, as the workflow joins its own jobs.
+- **Why.** fps-qa06 has no Packer, QEMU, Go, Node or Chromium and little free disk. To install them would add tools and load to the host that is measured, and would test the same files.
+- **What the owner sees.** The report names for every stage the host or the workflow run that made it. A follow up adds that field to `context.json` of each stage, prints it, and keeps NOT A GATE RESULT when a stage lacks it. It merges before the run of record.
+- **Rehearsal (no trial and no gate result).** The gate profile of the t1 stage ran once on fps-qa06 from the branch of PR #876 (`bf73b4a6`), 13:06 to 13:33 UTC, and every check passed at the first attempt: 17.53, 17.72 and 17.66 Gbit/s with both directions added; 100,000 new sessions a second held for 120, 120, 120 and 600 s; 2,000,000 sessions held in three of three; no failed session; steal at most 0.03%. Two checks of the report were added after it (an offer bound hold run fails, more than three attempts fail).
+- **Still open.** The owner names the reference host and signs off the gate.
