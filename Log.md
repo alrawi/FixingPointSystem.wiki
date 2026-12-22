@@ -8404,6 +8404,18 @@ Tried on the raw lines of the TRN-46 session of 2026-12-21 (fixed ramp of 3 s): 
 
 - `bench/README.md`, the QA-06 suite (outside the paths of QA-14): add "`--concurrency-open-rate N` (default 100,000, 0 for the fixed ramp of `--ramp`): a concurrency level ramps for the level over N seconds, at least `--ramp`; it passes only when the server side holds 99.9% of it through the steady phase after its first 2 s and it is offer bound when the client had started less than 97% of what its ramp asked one second before the first steady snapshot. See the Benchmarks page."
 
+## [2026-12-22] ingest | QA-15: Gate 3 suite, the report and the stages that need no reference host
+
+`tests/gates/gate3/` has `run.sh`, the report, the stages `multiagent`, `images`, and `ui`, and the negative proofs. Every report says NOT A GATE RESULT. The [Gates](../Gates.md) page has a Gate 3 section.
+
+- **The open risk did not show a fault.** One `POST /v1/runs` on three real agents with the kernel backend completed and passed on a 2 vCPU sandbox: 2,130 sessions attempted and succeeded, 710 on each agent, and the run's sessions and bytes equal the sum of the final counters that the agents sent. No bug was filed.
+- **One run with `--side both` keeps each session inside its agent.** The compiler gives every agent a slice of each host pool, so its clients talk to its own servers. The stage therefore records the loopback of each namespace, and nothing of such a run crosses a device under test.
+- **The final counters of an agent are on the wire.** With `insecure_plain_grpc`, `agent_finals.py` decodes them from a capture of the control traffic, so the totals check does not compare the controller with itself.
+
+### Shared page notes
+
+none
+
 ## [2026-12-22] ingest | bug #872: two tests that failed on a slow runner compare what can be compared
 
 Two tests failed one after the other in the job `rust` of a pull request that changes no engine code. Neither shows a fault of the engine.
