@@ -8394,6 +8394,16 @@ Vetted by the vetting agent under D13, read only, at main `4be6b4ee`, on the raw
 - **Order.** QA-14 on the guest and QA-15 in CI at the same time; the T1 stage after QA-14 merges; the run of record after the owner's answer and reading (4).
 - **Not verified.** That AF_XDP passes 2,000,000 at 100,000 a second (the session decides); how the kernel run of 2026-12-20 opened; the cause of the internal failures; one run on three real agents; a boot from vhdx, vhd and vmdk through an overlay; the memory and the other workloads of the host.
 
+## [2026-12-22] ingest | QA-14: concurrency levels open at 100,000 sessions a second and count only when the server side holds them
+
+`bench/qa06` gives every concurrency level its own ramp (the level over 100,000, at least `--ramp`), reads `held_low`, the seconds to held and the share started at the end of the ramp, and adds the rungs 800,000, 1,600,000 and 2,000,000. The engine does not change. The Benchmarks page says how a level opens and what counts as held. The guest session of the package has not run, and the pull request stays unmerged until the vetting agent has read it.
+
+Tried on the raw lines of the TRN-46 session of 2026-12-21 (fixed ramp of 3 s): 2,000,000 reads as not held (server gauge 1,559,606 at second 10, lowest 714,511 in the window, 19.0% started at the first steady line), 1,000,000 as not held (822,198 and 49.3%), and 484,000 as held (484,000 and 99.9%).
+
+### Shared page notes
+
+- `bench/README.md`, the QA-06 suite (outside the paths of QA-14): add "`--concurrency-open-rate N` (default 100,000, 0 for the fixed ramp of `--ramp`): a concurrency level ramps for the level over N seconds, at least `--ramp`; it passes only when the server side holds 99.9% of it through the steady phase after its first 2 s and it is offer bound when the client had started less than 97% of what its ramp asked one second before the first steady snapshot. See the Benchmarks page."
+
 ## [2026-12-22] ingest | bug #872: two tests that failed on a slow runner compare what can be compared
 
 Two tests failed one after the other in the job `rust` of a pull request that changes no engine code. Neither shows a fault of the engine.
@@ -8402,6 +8412,22 @@ Two tests failed one after the other in the job `rust` of a pull request that ch
 - `a_server_worker_taps_the_sessions_it_accepts` (fps-runtime, `capture`) asked that the timestamps of a whole capture file do not go back. The writer appends a session when it ends, so the packets of two sessions that overlap are not in time order in the file, and the readers sort them (Capture page). On a slow runner sessions overlap. The shared helper now asks it of each session.
 
 No code outside the tests changed. The causes are read from the code and from the two failure messages. Neither failure came again in 12 runs of each old test on a machine of two cores with six busy loops, so the change is not shown to end them; the new tests pass there 12 of 12.
+
+## [2026-12-22] ingest | QA-14: the guest session. AF_XDP held 2,000,000 sessions in three of three rounds at the T1 opening rate
+
+20 runs on fps-qa06, 09:39 to 09:56 UTC, agent of main `cf536857`, `bench/qa06` at `40272ee3`. Results, raw files and the script that reads them: `bench/qa06/results/2026-12-22-fps-qa06-concurrency/`.
+
+- Bar (1): AF_XDP passed 484,000 and 1,000,000 three of three, `held_low` equal to the level, `hub_reset_queue_full` 0.
+- Bar (2): the kernel backend passed 1,000,000 and 2,000,000 three of three, `held_low` equal to the level.
+- Reading (4): AF_XDP passed 2,000,000 three of three, `held_low` 2,000,000, `hub_reset_queue_full` 0, no failed session.
+- With the fixed ramp of before, in the same session, both backends failed the held reading (AF_XDP: 5.7086% of the sessions failed, `held_low` 743,017; kernel: `held_low` 849,983 with 4 failed sessions).
+- 2,200,000 passed on both backends under the profile.
+
+Bug #850 stays open and the pull request stays unmerged until the vetting agent has compared the figures with the raw files.
+
+### Shared page notes
+
+none
 
 ## [2026-12-22] decision | QA-14 read: AF_XDP holds 2,000,000 sessions three of three at the T1 opening rate; the package merges with one revision of the offer bound mark; bug #850 closes; the T1 stage of QA-07 opens
 
