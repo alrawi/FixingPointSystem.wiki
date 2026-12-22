@@ -8508,3 +8508,12 @@ Vetted by the vetting agent under D13, read only, at main `34d3e27b`. The full d
 - **What is lost.** A second machine, a host with another CPU count (8), bare metal and another kernel. The case of fewer than 16 vCPUs stays covered by unit tests.
 - **The run that counts.** 2026-12-22, 13:34:52 to 13:36:15 UTC, fps-qa06, 16 vCPUs, KVM, kernel 7.0.0-48-generic, commit `04c0351a` (the head of PR #876, whose tree `027e8431` is the tree of its merge commit `37b105ef` on main), agent sha256 `e17c8c57ea04207db73afbcd8bf17d199a300ccc8a236ddb116be213250ec109`. Exit 0, first line NOT A GATE RESULT, five of five runs pass: throughput 6.21 Gbit/s at 16 flows, its HTTP/1.1 figure 4.50 Gbit/s, 97 of 100 sessions a second for 10 s, its figure 96, and 200 of 200 sessions held; no failed session. It runs once more in the session of the trial.
 - **Before the fix** the profile failed at `bf73b4a6`: the smoke level of 4 flows of `bench/qa06` gives 12 of 16 workers a target of 0, which the agent refuses.
+
+## [2026-12-22] ingest | QA-07: the trial of the whole Gate 3 suite passes on fps-qa06 at one commit of main; not a gate result
+
+The four stages ran at main `6a41b7ac`: `t1` with its gate profile on fps-qa06, and `multiagent`, `images` and `ui` in workflow run 51080424595. All 42 checks pass. The report says NOT A GATE RESULT, because the plan names no reference host. Files and readings: `tests/gates/gate3/results/2026-12-22-fps-qa06-trial/`.
+
+- **Tier T1.** 17.80, 17.83 and 17.84 Gbit/s with both directions added; 100,000 new sessions a second held for 120, 120, 120 and 600 s; 2,000,000 sessions held in three of three; no failed session; steal at most 0.10%.
+- **Small profile.** It passed on fps-qa06 in the same session, at the same commit.
+- **Vetted.** The vetting agent recomputed the three rows from the snapshot lines and the steal file and found the figures of the records. By its advice QA-16 also adds a discarded warm up run to the gate profile, because the first level was slower in the rehearsal and in the trial.
+- **Still open in QA-07.** QA-16, the reference host, the run of record and the sign-off of the owner.
