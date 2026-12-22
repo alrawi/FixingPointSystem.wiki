@@ -8481,3 +8481,11 @@ Decided by the vetting agent under D13 as a change of method. The gate exit crit
 - **What the owner sees.** The report names for every stage the host or the workflow run that made it. A follow up adds that field to `context.json` of each stage, prints it, and keeps NOT A GATE RESULT when a stage lacks it. It merges before the run of record.
 - **Rehearsal (no trial and no gate result).** The gate profile of the t1 stage ran once on fps-qa06 from the branch of PR #876 (`bf73b4a6`), 13:06 to 13:33 UTC, and every check passed at the first attempt: 17.53, 17.72 and 17.66 Gbit/s with both directions added; 100,000 new sessions a second held for 120, 120, 120 and 600 s; 2,000,000 sessions held in three of three; no failed session; steal at most 0.03%. Two checks of the report were added after it (an offer bound hold run fails, more than three attempts fail).
 - **Still open.** The owner names the reference host and signs off the gate.
+
+## [2026-12-22] ingest | QA-07: the Gate 3 report names where each stage ran
+
+Every `context.json` of the suite has a field `ran_on`, and the report prints it. A report is a gate result only when multiagent, images and ui name one workflow run and t1 names its host. `tests/gates/gate3/README.md` says how the artifacts of the workflow and the files of a t1 run are joined.
+
+### Component notes
+
+- `sudo` drops the `GITHUB_*` and `Image*` variables, and the workflow runs `multiagent.sh` under `sudo`. `ran_on.py` therefore reads them from the environment of the nearest ancestor that has them. No file under `.github/` changed.
