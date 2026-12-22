@@ -8453,3 +8453,21 @@ Vetted by the vetting agent under D13, read only, on the raw files of the sessio
 - **Earlier figures.** With the fixed ramp neither backend held 2,000,000 in this session: the kernel backend passed the reading of before with 4 failed sessions while its server side stood at 849,983 at the lowest. So the 2,000,000 that the kernel backend passed on 2026-12-20 (bug #839; its files were not read) and the 1,000,000 that AF_XDP passed in the sessions of TRN-46 (822,198 at the lowest) were passes of the reading of before, in which the count of the client reached the level. 484,000 is held under the new reading too. No published file and no earlier entry changes; the Benchmarks page and the TRN-46 row of the Transport page say it.
 - **Decision.** PR #870 merges with N1 to N3 applied and CI green, with no new session. Bug #850 closes: AF_XDP holds 2,000,000 sessions through the steady phase when they open at the T1 session rate, and the plan of before asked for 666,667 a second. The T1 stage of QA-07 opens with its text in the plan. The bound of 1% steal and the steady phase of 60 s are choices of the vetting; the bound is in the question put to the owner, who has not answered yet.
 - **Not verified.** That no other session ran on the guest (not in the files); the forecast of N1 at short ramps is computed from the lines of this session, since no kernel level at 400,000 or below ran; the cause of the `internal` failures.
+
+## [2026-12-22] ingest | QA-07 part 1: the T1 stage and the small profile of the Gate 3 suite
+
+`tests/gates/gate3/` has stage `t1` (`t1.sh`), its gate profile for two ports and its small profile on a veth pair. The package stays open: the trial on fps-qa06, the reference host, the run of record and the sign-off are still to do. Every report says NOT A GATE RESULT, because the plan names no reference host.
+
+### Component notes
+
+- The stage imports the readings of `bench/qa06` and changes no file of it. `bench/qa06` has no option for another scenario, so `t1_http.py` replaces the module tree, the scenario directory and one scenario in its own process for the HTTP/1.1 figures.
+- The HTTP/1.1 figures use `single_fetch` of `modules/http1` (1 MiB body for throughput, 64 bytes for new sessions). No scenario of the module keeps a session open for a set time, so concurrent sessions have no figure.
+- The plans of `bench/qa06` name the manifest of `contracts/examples/modules/http1`, so the agent notes that the module has no native functions. The fill scenarios call none.
+- **Finding, `bench/qa06`.** The smoke level of throughput is 4 flows. The agent refuses a plan in which a worker has a target of 0 (`objective: target 0 must be finite and positive`), so `bench/qa06/run.sh --smoke` cannot run throughput on a host with more than 4 vCPUs. Seen with the small profile on fps-qa06 (16 vCPUs, bf73b4a6), where session rate, its figure and concurrency passed. The small profile now passes its own levels with `--levels`; `bench/qa06` is unchanged.
+- The stage is stricter than `bench/qa06` in two places: a throughput run fails for a failed session or a dropped frame at any level of its ladder, and a hold run fails when it is offer bound.
+
+### Shared page notes
+
+Gates page, Gate 3 section, replace the sentence that begins "QA-07 adds the T1 stage" and the sentence after it with:
+
+"QA-07 added stage `t1`, which measures the three rows of tier T1 with `bench/qa06` and the AF_XDP backend: a gate profile for two ports and a small profile on a veth pair. It runs on a host and never in a workflow, and it shows an HTTP/1.1 figure with no bar next to throughput and new sessions. The trial on fps-qa06, the reference host, the run of record and the sign-off of the owner are still open. **Until the plan names the reference host every report says NOT A GATE RESULT**, and no run of the `qa-gate3` workflow is a sign that Gate 3 holds."
