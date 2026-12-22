@@ -8517,3 +8517,11 @@ The four stages ran at main `6a41b7ac`: `t1` with its gate profile on fps-qa06, 
 - **Small profile.** It passed on fps-qa06 in the same session, at the same commit.
 - **Vetted.** The vetting agent recomputed the three rows from the snapshot lines and the steal file and found the figures of the records. By its advice QA-16 also adds a discarded warm up run to the gate profile, because the first level was slower in the rehearsal and in the trial.
 - **Still open in QA-07.** QA-16, the reference host, the run of record and the sign-off of the owner.
+
+## [2026-12-22] ingest | CON-37 the plan carries the index of an agent, and each agent draws its own streams
+
+CON-37 (issue #882) adds `Plan.agent_index` (field 19, agent protocol 0.2.8). The agent part of bug #875 ships in the same pull request: `Plan::agent_seed` derives the seed of every generator of the agent from the run seed and the index, and the TLS authority of the run stays on the run seed. Index 0 leaves every stream as it was. The bug stays open until CTL-56 sets the index and QA-16 proves that the agents do not send in step.
+
+### Shared page notes
+
+- none
