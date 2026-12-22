@@ -8349,3 +8349,14 @@ Decision:
 - Slack 1 lowered the client p99 against main of the same session by 7 to 22% from 82,700 to 186,000. No arm before TRN-46 ran, so nothing says that it offsets the cost of TRN-46.
 - Raw files: parts (i) to (v) of the raw files deliverable of TRN-46, with the jsonl histograms of the 42 round runs, about 27 MB.
 - Seen before the rule of TRN-47 was fixed, and so stated here: the coordinator tested the tracer on the guest in six short runs at 5,000 (`2b411f30`, traced for 8 to 15 s each, four with slack 1 and two without). Starts of a lane more than 500 us after its wake up were 73, 76 and 78 a second in three runs with slack 1 (not read in the fourth) and 11 and 10 without, timers more than 500 us late were few in both, and most late starts were on a CPU that the scheduler had as idle. The vetting agent wrote the test of answer (d) without these figures. They are no part of the session, whose traced runs are new ones.
+
+## [2026-12-22] ingest | TRN-45: raw files and tables of the session of 2026-12-22 (returned, the default stays)
+
+`engine/fps-datapath/results/trn45/guest-2026-12-22/` holds the README with every clause of the rule and the raw files of parts (i) to (v) of the raw files deliverable of TRN-46, with the jsonl histograms of the 42 round runs. `results/trn45/extract.py` writes `seconds.tsv.gz` and `lines.txt.gz` from the unpacked archive and recomputes the percentiles of clauses (1) to (3) from the committed files. B returned on clause (1) alone, no default changed and PR #859 is not merged. The verdict is the decision entry of 2026-12-22T0618.
+
+The steal ticks of a window depend on how `steal.tsv`, which has uptime, is placed against the snapshots, which have wall clock time; the head of `extract.py` states the mapping used here. With it the three windows of A at 5,000 have 38, 29 and 26 steal ticks, where the decision entry has 38, 36 and 31; B has 57, 58 and 50 in both. Bursts of steal lie at the end of the windows of rounds 2 and 3 of A, so a shift of about a second changes their counts. No clause depends on it.
+
+### Shared page notes
+
+- None. No wiki page changes, as no default changed.
+- Module-Development "Watch out for": none.
