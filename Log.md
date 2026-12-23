@@ -8737,6 +8737,16 @@ The shipped agent is a static musl build, and the one lock of musl's allocator s
 
 The agent links jemalloc on x86_64 Linux (AGT-33), so every machine that builds it needs `make` and a C compiler, and for the static build `musl-gcc` (`musl-tools`). The `ubuntu-24.04` runners and the pinned `rust` image hold `make` already. Build from inside the checkout: `.cargo/config.toml` holds the settings of jemalloc.
 
+## [2026-12-23] ingest | QA-17, first part: the multi agent stage of Gate 3 runs the shipped build, and older figures carry a note
+
+- `make build-qa-gate3` and the `qa-gate3` workflow build the static musl agent of `release.yml` for the stage `multiagent`, which refuses another build and records the target and the allocator. Until now the stage ran a debug build of the host.
+- `tests/gates/gate3/results/` and `bench/qa06/results/` hold a note: the figures up to 2026-12-23 are of a glibc build that does not ship. No figure is changed.
+- Open: the run of record of the T1 stage on fps-qa06 with the shipped build, at one commit of main with the other three stages.
+
+## Shared page notes
+
+none
+
 ## [2026-12-23] decision | AGT-33 merges with one missed figure: throughput with 16 flows is 0.89 of the glibc build
 
 - **The miss.** The rule asked every step of the throughput ladder for 0.98 of the glibc build. With 16 flows the shipped build with jemalloc moved 14.98, 15.05 and 15.00 Gbit/s, and the glibc build 16.80, 17.06 and 16.68. With 64 and 256 flows it moved 17.87 to 17.92 against 17.62 to 17.89. The bound does not move, and the row stays a miss.
