@@ -8670,3 +8670,11 @@ For the coordinator, `docs/wiki/Transport.md`, section Backend selection, two pl
    "- A host without AF_XDP sockets selects the kernel backend, and so does a host where a port with a driver name offers only the generic hook, or where no port has a driver name, with the cause in the reason. Every interface but the loopback is a port here, the management interface too. An interface without a device in sysfs (a bridge, a bond, a VLAN interface, a veth end) has no driver name and is skipped at boot; the agent judges the ports of each plan at `prepare` instead (bug #823, [Agent](Agent#backend-selection)). `--backend af_xdp` is refused on a host without any port, with `the driver takes no XDP program`."
 
 2. In the paragraph that starts "An operator who forces AF_XDP gets it on a host", replace "or without a driver that takes XDP is refused with the cause" with "or without any port is refused with the cause", and "a driver without XDP" with "ports without a driver name".
+
+## [2026-12-23] ingest | BUG-904: the compiler refuses a server port that leaves clients without a server pool
+
+A test with the server port pinned to one agent and the client port spread compiled to a plan that the other agent refused: it had client rates and no slice of the server pool, from which the clients take the server addresses. `Compile` now fails with `ErrInvalidConfig` at the server port and names the port, the agent, the mix entry, and the pool ([Controller](../Controller.md)). No golden changed. Running clients and servers on different agents is part 2 of the decision on the issue and is not built.
+
+## Shared page notes
+
+none
