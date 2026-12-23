@@ -8647,6 +8647,16 @@ For the coordinator, in `.github/workflows/ci.yml`, job that runs `check_plans.p
         run: python tools/contracts/check_plans.py --modules contracts/examples/modules controller/internal/compiler/testdata/*/*.json
 ```
 
+## [2026-12-23] ingest | BUG-867: a closed loop behind its target takes at most 1,024 starts in one pass
+
+The TCP client loop of `fps-runtime` started every missing session of a concurrency objective in one drain, with no task polled until the last start was spawned. It now takes at most 1,024, yields until they have been polled (at most 64 yields), and takes the next ones. The missing sessions stay due, and rate objectives are unchanged. `fps-agent run` writes `fps-agent: closed loop bounded passes N`. Engine and Agent are updated.
+
+One yield was not enough: it polls at most 61 tasks of the `LocalSet`, so about 1,100 of 20,000 sessions had been polled when the last one started. With the yields of a batch, the test of a step to 20,000 on the in memory transport sees every earlier batch connected before the next one starts. The test is decided by the client thread alone.
+
+## Shared page notes
+
+none
+
 ## [2026-12-23] ingest | BUG-823: ports without a driver name are skipped at boot and judged at prepare
 
 An interface without a device in sysfs (bridge, bond, VLAN, veth end, `docker0`) has no driver name, and one such interface kept a whole host on the kernel backend and refused `--backend af_xdp`. The boot selection now folds over the ports that have a driver name (none but some port: generic XDP). An agent that selected AF_XDP reads the ports again at `prepare` and judges those of the plan: a port without a driver name falls back (unforced) or is refused (forced), and a port with generic XDP only falls back (unforced) and runs (forced). The standalone mode checks no port. See [Agent](../Agent.md#backend-selection).
