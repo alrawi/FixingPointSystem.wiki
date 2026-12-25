@@ -9180,3 +9180,18 @@ Agents that only serve start half a start lead earlier and stop after the client
 - CLI-07. The JSON carries `AgentRun.role`, `server_sessions_arrived`, and `server_sessions_finished`. The text report and the preflight read them. The conclusion sentences exist only in HTML and CSV. An `AgentRun` entry, and so a role, exists only after the first heartbeat with `run_backend`.
 - QA-19. Everything dropped gives a run `failed` through its criterion with `degraded` false, 0 arrived and 0 finished. A dropped handshake differs from dropped data: the second gives arrived sessions and none finished. The clocks of network namespaces on one runner are equal, so `max_clock_offset` needs no change.
 - UI-11. An agent that selected AF_XDP and ran the kernel backend because of a split is planned. The REST report has no flag for a split, so the run page should not call this difference a fault for a test on two machines.
+
+## [2026-12-25] ingest | AGT-41 two more rules for the module check
+
+`fps-agent module check` has the rules `default-not-used` and `literal-backslash`. [Agent](../Agent.md#module-check) describes them. The first party modules and the template have no finding of either.
+
+`default-not-used` is narrower than the package text says. A warning for every scenario whose value differs from the default gives 43 findings in `dns`, `hls`, `http1`, `http2`, `imap`, `mqtt`, and `smtp`, all of scenarios that differ on purpose, such as a port of their own. The rule therefore warns when no scenario has the default. It misses a module where one of several scenarios differs by mistake.
+
+### Shared page notes
+
+`docs/wiki/Module-Development.md`, two rows for the table of rules in "## Check":
+
+| Rule | Level | What is wrong | What to do instead |
+|---|---|---|---|
+| `default-not-used` | warning | The `default` of a parameter is the value under `vars` of no scenario, and a run uses the value under `vars`, never the default. | Give `default` and `vars` the same value, or remove `default`. |
+| `literal-backslash` | warning | A `send` or a `pattern` holds a backslash followed by r or n, which goes on the wire as those two characters. | Write the text in double quotes, where YAML reads \r\n as CR LF. |
