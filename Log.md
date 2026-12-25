@@ -9181,6 +9181,14 @@ Agents that only serve start half a start lead earlier and stop after the client
 - QA-19. Everything dropped gives a run `failed` through its criterion with `degraded` false, 0 arrived and 0 finished. A dropped handshake differs from dropped data: the second gives arrived sessions and none finished. The clocks of network namespaces on one runner are equal, so `max_clock_offset` needs no change.
 - UI-11. An agent that selected AF_XDP and ran the kernel backend because of a split is planned. The REST report has no flag for a split, so the run page should not call this difference a fault for a test on two machines.
 
+## [2026-12-25] ingest | AGT-39 The agent runs a plan whose servers are on another agent
+
+The agent dials the whole pool of a server slice of `count` 0, keeps a server only agent until the stop command (at most 35 s after the load without one), keeps the servers of an agent of both directions until the remote sessions ended, refuses such plans on AF_XDP, and judges no criterion of the client side where it has only servers. [Agent](../Agent.md#clients-and-servers-on-different-agents) describes it. `tests/netns_split.sh` runs the two examples of CON-41 on two network namespaces, and a test in both directions. CI runs it in `agt.yml`, job `standalone-netns`.
+
+### Findings
+
+- `Plan::check` of the agent does not apply plan rule 5 to a slice of `count` 0.
+
 ## [2026-12-25] ingest | AGT-41 two more rules for the module check
 
 `fps-agent module check` has the rules `default-not-used` and `literal-backslash`. [Agent](../Agent.md#module-check) describes them. The first party modules and the template have no finding of either.
