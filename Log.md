@@ -9085,6 +9085,14 @@ For each mix entry of an `app_sim` test whose client port and server port share 
 - Contract question: `Capabilities` does not say that a backend was forced, so the refusal of a forced AF_XDP agent happens at Prepare and not at compile time.
 - Plan rule 3 (weights sum to 1) does not hold for an agent that takes no part in a mix entry, in v1.0.0 too.
 
+## [2026-12-25] plan | Two more rules for the module check
+
+The author of MOD-33 wrote two modules by the guide and named the faults that no tool finds. AGT-41 takes two of them as rules of `fps-agent module check`: a manifest default that differs from the value under `vars`, and a literal backslash from single quotes. Bytes that nobody reads become an error of `module test` in AGT-36. The capture that cuts a session after 1 MiB without a word is bug #986.
+
+## Shared page notes
+
+none
+
 ## [2026-12-25] ingest | CTL-63 one run and one set of results for a test on two machines
 
 Agents that only serve start half a start lead earlier and stop after the clients. The totals count each session once, and the reports say how many sessions arrived at the servers and finished there (CON-42). The clock limit is the setting `max_clock_offset`. [Controller](../Controller.md#the-run-of-a-split-test) describes it.
