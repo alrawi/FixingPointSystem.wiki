@@ -9262,6 +9262,14 @@ On the kernel backend, `prepare` and `fps-agent run` look up the addresses of th
 
 - The plan of a server only agent holds no client pool, so its way back to the clients is not checked. `fps preflight` (CLI-07) can tell this case from a blocked path: requests arrive and answers do not.
 
+## [2026-12-25] ingest | The module guide after the second blind trial
+
+The second blind trial of QA-18 wrote an RTSP module from the download alone, with 3,965 words read before its first pass. The guide now says that `bytes` with an exact size is what finds a body longer than its length, that a run does not find it, and that filler under a type such as SDP is marked as malformed. The comment of the template names the address of the reference, because the download has no `docs/`.
+
+## Shared page notes
+
+none
+
 ## [2026-12-25] ingest | The blind trials of 1.1
 
 Two agents wrote modules (PostgreSQL, RTSP) and one installed the product, each with the bundle alone. The targets of QA-18 were met: 3,965 words read by the second author, a report in 4 commands, and both services back after a restart. The first author read 6,407 words, more than the target of 5,000, and the guide was changed after it. `tests/gates/gate4/` holds the logs, the modules, and the limits of the trials.
