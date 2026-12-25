@@ -8982,6 +8982,12 @@ None for module authors: how a module is written does not change.
 
 **For a package in `fps-flow`.** The loader does not mark the `tls_upgrade` that the flow keyword `transport` inserts, so a detail cannot leave it out of the path. A count of inserted ops on `Program` would fix it.
 
+## [2026-12-25] lint | The failure detail has a small cost for sessions that pass
+
+The section "Failure detail (ENG-33)" of [Engine](../Engine.md) said that the change costs no instruction. The binary that was measured had linked the library of the version before, because both builds shared one `CARGO_TARGET_DIR`. Measured again with separate folders, a passing session costs 1.3% more instructions in the interpreter, 226 for both sides. At 100,000 new sessions a second that is about 23 million instructions a second for the whole agent, which is less than 1% of one core. The release figures of 1.1 are measured with this change in.
+
+To compare two versions, give each its own `CARGO_TARGET_DIR`: Cargo can take the library of one checkout as fresh for the other.
+
 ## [2026-12-25] ingest | AGT-35 fps-agent module check
 
 `fps-agent module check DIR` loads and compiles a module with the loader of a run and applies eight rules with stable identifiers. [Agent](../Agent.md#module-check) describes it. The agent now reads the `version` of a manifest as YAML, so a comment on its line no longer refuses a run.
