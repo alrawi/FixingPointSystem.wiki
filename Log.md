@@ -9196,6 +9196,21 @@ Agents that only serve start half a start lead earlier and stop after the client
 | `default-not-used` | warning | The `default` of a parameter is the value under `vars` of no scenario, and a run uses the value under `vars`, never the default. | Give `default` and `vars` the same value, or remove `default`. |
 | `literal-backslash` | warning | A `send` or a `pattern` holds a backslash followed by r or n, which goes on the wire as those two characters. | Write the text in double quotes, where YAML reads \r\n as CR LF. |
 
+## [2026-12-25] ingest | BUG-992 Every parameter value of four modules works or is refused
+
+`fps-agent module test` passes ldap, ntp, pop3, and sip_rtp at every parameter set, and its test has no list of known failures any more.
+
+- ldap: `done_code` 0 expects what the directory gives, so `size_limit` needs no second parameter. Another `done_code` is what the server of the module ends the listing with. Two server waits that follow a random client delay take 30 s.
+- ntp: the server waits out the part of a long client pause that its timeout does not cover.
+- pop3: `fetches` above `messages` takes every message once.
+- sip_rtp: `rtp_port_min` ends at 65534, and `sip_rtp.port` no longer overflows at the top of the range.
+
+[Module Development](../Module-Development.md#watch-out-for) has the pitfall of server timeouts and client pauses, and says why `transport` serves client only flows.
+
+### Shared page notes
+
+- `contracts/README.md`, flow keyword `transport`: it says that the profile applies to both sides. The agent has no profile name that serves both roles, so no run accepts the keyword on a flow with a server side. Change the contract (a profile per side) or say there that it serves client only flows.
+
 ## [2026-12-25] ingest | MOD-33 The module guide for agents of other developers
 
 - `modules/AGENTS.md` is the page that an author with a download reads, 1,500 words at most. `fps module guide` prints it from a copy inside `fps`, and `fps module new` writes a short `AGENTS.md` that points to it. [Module Development](../Module-Development.md) is now the reference and starts with a table from each rule of the check to its section.
