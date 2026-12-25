@@ -8911,3 +8911,11 @@ The vetting agent approved twelve packages and cut the rest. Known problems beco
 ## Shared page notes
 
 none
+
+## [2026-12-25] ingest | UI-10 the starter configuration runs unedited
+
+[Web UI](../Web-UI.md) holds the rules of the starter configuration.
+
+### Shared page notes
+
+None.
