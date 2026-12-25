@@ -9249,3 +9249,11 @@ The first blind trial of QA-18 wrote a PostgreSQL module from the download alone
 ## Shared page notes
 
 none
+
+## [2026-12-25] ingest | BUG-998 Nine small faults that a first user met in the fps command
+
+`fps demo` runs on a computer with no network card. `up`, `status`, `uninstall`, `setup`, and the help say what a first user missed. [CLI](../CLI.md) describes each.
+
+### Shared page notes
+
+none
