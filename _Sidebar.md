@@ -1,5 +1,9 @@
 **[Home](Home)**
 
+**Use it**
+- [Install guide with pictures](Install-Guide)
+- [Test a firewall with two computers](Two-Machines)
+
 **Coordination**
 - [Swarm Protocol](Swarm-Protocol)
 - [Project Board Setup](Project-Board-Setup)
