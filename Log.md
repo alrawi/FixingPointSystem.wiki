@@ -9041,6 +9041,14 @@ One point was not in the design: the slice of count 0 must name a port, and the 
 - [Contracts](Contracts), table of contracts: the row of `proto/fps/agent/v1/agent.proto` says "Agent control protocol 0.2.9, unreleased".
 - [Contracts](Contracts), after the CON-37 text: "CON-41 moves the agent protocol from 0.2.8 to 0.2.9 with no new field. A server slice of count 0 names a pool that other agents serve (plan rule 5 of `contracts/README.md`), and the plan checker accepts a plan with servers only and no rate (bug #910). `contracts/changes/CON-41.md` lists the consumers."
 
+## [2026-12-25] decision | The controller says how many sessions reached the servers
+
+The design of the test on two machines said that no REST property is needed, because the series are in the JSON. That was wrong: the text report is made by the CLI from the JSON of a run, and three readers would each have to choose a counter. The vetting agent approved CON-42 under D13: `AgentRun.role`, `RunSummary.server_sessions_arrived` and `RunSummary.server_sessions_finished`, REST 0.15.0, all optional. [Contracts](../Contracts.md#the-role-of-an-agent-and-the-sessions-that-reached-the-servers) says how to read the two numbers.
+
+## Shared page notes
+
+none
+
 ## [2026-12-25] ingest | CTL-62 The compiler puts clients and servers on different agents
 
 For each mix entry of an `app_sim` test whose client port and server port share no agent, each client agent now gets the server pool as a slice of count 0 (CON-41). [Controller](../Controller.md) has a new section, Clients and servers on different agents, with what a user writes, what each agent gets, and the refusals.
