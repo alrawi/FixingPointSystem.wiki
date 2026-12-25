@@ -9311,3 +9311,17 @@ none
 - The metric view `scenario` cannot tell two mix entries of one scenario apart.
 - On a TCP scenario, a device that drops everything from the servers looks like one that drops everything: the server accepts no connection.
 - The metric view and the report sum `sessions.failed` over `reason`. Preflight reads the reasons through labeled criteria that cannot fail; a `reason` breakdown in the API would replace that.
+
+## [2026-12-25] ingest | bug-1006 A test on two machines no longer passes when the answers go around the device
+
+Agent protocol 0.2.10: the compiler gives the agent of the servers of a split entry the client pool as a slice of `count` 0, and its check of the host fails when the route back leaves through another interface or the client addresses are local. [Agent](../Agent.md#the-check-of-the-host) and [Controller](../Controller.md#clients-and-servers-on-different-agents) describe it.
+
+### Shared page notes
+
+- Two-Machines page of QA-19: on the computer of the servers the route to the clients through the device under test is now required when another route would carry the answers, and `fps preflight` reports it as `agent_setup` with the command.
+- QA-19 `tests/gates/split/cases.sh`: set `NOWAY_DEFAULT=refused`.
+
+### Findings
+
+- A plan with clients of its own, local servers, and the servers of a second entry whose clients are elsewhere holds no server slice of `count` 0, so AF_XDP does not refuse it (unchanged by this fix). The compiler refuses only an agent that reports a forced AF_XDP, which no agent does yet.
+- The way back is not checked when the servers that a client pool dials sit on several ports of one agent, because a slice names one port.
