@@ -9028,6 +9028,18 @@ To compare two versions, give each its own `CARGO_TARGET_DIR`: Cargo can take th
 
 5. In "Gaps", delete item 9, "**The agent reads `version` by line.**", and renumber the items after it. AGT-35 closes it.
 
+## [2026-12-25] ingest | CLI-05 fps setup and uninstall
+
+`sudo ./fps setup` makes a permanent install from an unpacked bundle on a systemd host, and `sudo fps uninstall [--purge]` removes it. The section The permanent install of [CLI](../CLI.md) describes both.
+
+### Shared page notes
+
+- Hosts or Operations page: link to [CLI](../CLI.md#the-permanent-install) as the way to start at boot.
+- README and release notes, once a bundle is released: `sudo ./fps setup --operator "$USER"`.
+- Testing page: `TestPermanentInstall` runs as root on a hosted runner only, guarded by `FPS_ALLOW_SETUP_TEST=1`.
+- For CLI-06 (`fps module install`): the agent of a permanent install reads `/opt/fixingpoint/modules/<name>`, which only root writes.
+- For the bundle package: `SHA256SUMS` must list every file of the bundle that setup installs, including each file below `modules/`.
+
 ## [2026-12-25] ingest | CON-41: A server slice of count 0 names a pool that other agents serve
 
 Agent protocol 0.2.9 adds no field. A server `HostPoolSlice` of `count` 0 says that other agents serve the pool, and the clients of the plan dial the indices 0 to `pool_count` - 1 (plan rule 5 of `contracts/README.md`). `check_plans.py` accepts it, and it accepts an `app_sim` plan with servers only and no rate, which was the shape of bug #910. The examples `split_client.json` and `split_server.json` are the two plans of one test.
