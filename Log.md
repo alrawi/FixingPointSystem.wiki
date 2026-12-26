@@ -9395,6 +9395,19 @@ The pictures showed bug #1013: three charts of the run page never get a value fr
 
 none
 
+## [2026-12-25] ingest | bug-1013 Rate and throughput have values, and no page waits for a value that never comes
+
+The controller derives `sessions.rate` and `throughput.bps` from the counter snapshots, the metric catalog 0.9.0 names the emitter of every metric, and the run page says why a chart is empty. [Controller](../Controller.md#rates), [Web UI](../Web-UI.md#counters-and-charts) and [Contracts](../Contracts.md#who-records-each-metric-and-the-rates) describe it.
+
+### Shared page notes
+
+none
+
+### Findings
+
+- No part records `sessions.response_time`, `transactions.*`, `actions.*`, `tcp.*`, `port.*` or `host.*`. The engine part for response time and transactions is a second pull request.
+- The load mean includes ramp phases, and throughput lags for long sessions, because an agent counts bytes when a session ends.
+
 ## [2026-12-25] ingest | A permanent install loses its agent after a night switched off
 
 Bug #1015, found while the simple setup of a second computer was designed: an agent whose certificate expired while it was off cannot renew it, and its one time token is used up. The certificate lasts 24 hours and is renewed with 8 hours left, so more than 8 hours off can be enough. [Install guide](Install-Guide) and [CLI](CLI) name the way out, which was run with the published 1.1.0. [Two-Machines](Two-Machines) now gives the right time that sessions have to finish, 30 seconds and not 10 (#1007).
