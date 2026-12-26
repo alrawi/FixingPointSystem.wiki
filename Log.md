@@ -9389,3 +9389,11 @@ Bug #1015, found while the simple setup of a second computer was designed: an ag
 ## Shared page notes
 
 none
+
+## [2026-12-26] ingest | An agent that was off comes back by itself (bug #1015)
+
+`/renew` accepts a certificate that the CA issued, that is not revoked, and that expired at most 30 days ago. The agent port keeps refusing expired certificates. The agent renews an expired certificate before it asks for a token, and a second `sudo ./fps setup` enrolls an offline agent `local` again. [Controller](Controller), [Agent](Agent) and [CLI](CLI) say so. The [Install guide](Install-Guide) changes with the release of 1.1.1.
+
+## Shared page notes
+
+None. No contract changed. `state.json` version 1 gains the optional field `not_before`.
