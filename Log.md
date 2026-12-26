@@ -9372,6 +9372,19 @@ The version, the README with one download, the release notes, and the contracts 
 
 none
 
+## [2026-12-25] ingest | bug-943 The product says what to do, and the allocator line says who served
+
+`fps` without a controller says how to start or name one, takes the only online agent when none is named, and shows the agent program version apart from the engine API version (REST 0.16.0). The agent has `--version`, and its start line says `system` when jemalloc did not serve (#927). [CLI](../CLI.md) and [Agent](../Agent.md#allocator) describe it.
+
+### Shared page notes
+
+none
+
+### Findings
+
+- jemalloc's `pactive` is above 0 in a binary that only links it, because its own start takes pages. A check of who serves has to see an allocation move the count.
+- The kernel backend's `ip route add local` hint of #943 was already there (AGT-40, #1000).
+
 ## [2026-12-25] ingest | An install guide with pictures
 
 [Install guide](Install-Guide) takes a reader without a technical background from the download of 1.1.0 to a first test, the web page, and the permanent install, with a picture of each step. The owner asked for it. The pictures come from the published release on a new Ubuntu 24.04 (a systemd container), taken by `tools/wiki/guide_pictures.py`; the terminal pictures are the output of the commands, drawn as a terminal. Every command of the page was run there, and the answers in the table of problems were caused on purpose, except the messages for an old kernel and for another processor.
